@@ -1,0 +1,2413 @@
+/*
+ * The frame around every page (corners + menu drawer), the opening loader and
+ * the home page. Sizes are built on the 1920-unit canvas (--u) and the
+ * sphere's radius (--R), so every line, circle and margin shares one grid.
+ */
+
+/* ==================== THE FRAME: FOUR CORNERS ==================== */
+
+.chrome {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+  color: var(--ink);
+  transition: opacity 0.6s var(--out);
+}
+.chrome.is-hidden {
+  opacity: 0;
+}
+
+/* The colour of the labels is not eased: the glass behind them changes at once, and for a moment white would sit on white. */
+.chrome-corner {
+  position: fixed;
+  pointer-events: auto;
+  transition: opacity 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+}
+.chrome-corner.is-light {
+  color: #0d1322;
+}
+.chrome-tl,
+.chrome-br,
+.chrome-item {
+  transition: opacity 0.3s ease, border-color 0.3s ease;
+}
+.chrome-tl:hover,
+.chrome-br:hover,
+.chrome-item:hover {
+  opacity: 0.85;
+}
+
+.chrome-tl,
+.chrome-tr,
+.chrome-bl,
+.chrome-br {
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  /* A dark layer under the glass keeps the labels readable when the sun or a bright limb passes behind a corner. */
+  background: linear-gradient(rgb(2 5 14 / 0.4), rgb(2 5 14 / 0.4)), var(--glass-bg-pill);
+  -webkit-backdrop-filter: var(--glass-blur-safari);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-inset), 0 10px 28px rgb(0 4 18 / 0.34);
+}
+.chrome-corner.is-light {
+  border-color: rgb(16 24 44 / 0.14);
+  background: linear-gradient(145deg, rgb(255 255 255 / 0.78), rgb(235 244 252 / 0.62));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 10px 28px rgb(16 24 44 / 0.1);
+}
+
+.chrome-tl {
+  left: var(--pad);
+  top: var(--pad);
+  padding: 9px 18px;
+}
+.chrome-tl:hover {
+  border-color: var(--glass-border-hi);
+}
+.chrome-tagline {
+  opacity: 0.66;
+}
+
+.chrome-tr {
+  right: var(--pad);
+  top: var(--pad);
+  padding: 9px 20px;
+  display: flex;
+  align-items: center;
+  gap: max(14px, calc(var(--u) * 28));
+}
+.chrome-link.is-active {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.chrome-count {
+  display: inline-block;
+  margin-left: 0.5em;
+  padding: 0 0.45em;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-family: var(--digits);
+  font-size: 0.86em;
+  letter-spacing: 0;
+}
+.chrome-lang {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  cursor: pointer;
+}
+/* A small arrow after the language's name */
+.chrome-lang::after {
+  content: '';
+  width: 0.38em;
+  height: 0.38em;
+  margin-top: -0.2em;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  rotate: 45deg;
+}
+/* The real control lies invisibly on top, so the label is only as wide as its text. */
+.chrome-lang select {
+  position: absolute;
+  inset: -6px -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 12px);
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+.chrome-lang select option {
+  background: #0a0c12;
+  color: #fff;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.chrome-lang:focus-within {
+  outline: 1px solid currentColor;
+  outline-offset: 5px;
+}
+
+.chrome-bl {
+  left: var(--pad);
+  bottom: var(--pad);
+  padding: 7px 15px;
+  pointer-events: none;
+}
+.chrome-br {
+  right: var(--pad);
+  bottom: var(--pad);
+  padding: 7px 15px;
+}
+/* Nothing to scroll back to yet: the bottom corners stay out of the hero's way. */
+.chrome-bl.is-quiet,
+.chrome-br.is-quiet {
+  opacity: 0;
+  pointer-events: none;
+}
+/* While an answer is being typed or sent they step aside too: on a phone they would lie over the button
+   that sends it. The whole form counts, so the press that moves the focus to that button does not bring them back. */
+body:has(form :focus, input:focus, textarea:focus) :is(.chrome-bl, .chrome-br) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ==================== THE MENU DRAWER ==================== */
+
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  background: rgb(0 4 14 / 0.52);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  /* Closed, it is not merely transparent but gone: a window-sized blur must not be computed for nothing. */
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.55s var(--out), visibility 0s linear 0.55s;
+}
+.drawer-backdrop.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.55s var(--out), visibility 0s;
+}
+
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 80;
+  width: 50vw;
+  max-width: 100%;
+  /* Sculpted deep smoked Liquid Glass pane */
+  background: linear-gradient(155deg, rgb(22 36 66 / 0.62) 0%, rgb(8 14 30 / 0.76) 54%, rgb(4 7 16 / 0.86) 100%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
+  backdrop-filter: blur(16px) saturate(165%);
+  border-left: 1px solid rgb(255 255 255 / 0.24);
+  box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.34), -24px 0 64px rgb(0 4 18 / 0.62);
+  transform: translate3d(100%, 0, 0);
+  visibility: hidden;
+  transition: transform 0.65s var(--out), visibility 0s linear 0.65s;
+  overflow-y: auto;
+  color: #fff;
+}
+.drawer.is-open {
+  transform: translate3d(0, 0, 0);
+  visibility: visible;
+  transition: transform 0.65s var(--out), visibility 0s;
+}
+
+.drawer-close {
+  position: absolute;
+  top: var(--pad);
+  right: var(--pad);
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg-pill);
+  box-shadow: var(--glass-inset);
+  transition: opacity 0.3s, border-color 0.25s;
+}
+.drawer-close:hover {
+  border-color: var(--glass-border-hi);
+}
+
+.drawer-inner {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(var(--u) * 64);
+  padding: calc(var(--u) * 110) calc(var(--u) * 80) calc(var(--u) * 80) calc(var(--u) * 150);
+}
+
+.drawer-nav {
+  display: grid;
+  gap: calc(var(--u) * 40);
+  counter-reset: place;
+}
+.drawer-nav li {
+  counter-increment: place;
+}
+.drawer-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4em;
+  font-size: clamp(24px, calc(var(--u) * 43), 46px);
+  line-height: 1.12;
+  letter-spacing: 0.02em;
+  opacity: 0.76;
+  transition: opacity 0.3s, transform 0.45s var(--out);
+}
+/* Each place is numbered, like the steps and the situations elsewhere. */
+.drawer-link::before {
+  content: counter(place, decimal-leading-zero);
+  align-self: flex-start;
+  width: 2.6em;
+  padding-top: 0.55em;
+  font-family: var(--digits);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  color: var(--faint);
+  transition: color 0.3s;
+}
+.drawer-link:hover,
+.drawer-link.is-active {
+  opacity: 1;
+  transform: translateX(8px);
+}
+/* Where you are now: its number lights up, and a point of light follows the name. */
+.drawer-link.is-active::before {
+  color: var(--ice);
+}
+.drawer-link.is-active::after {
+  content: '';
+  align-self: center;
+  width: 7px;
+  height: 7px;
+  margin-left: 0.3em;
+  border-radius: 50%;
+  background: var(--ice);
+  box-shadow: 0 0 0 4px rgb(161 224 231 / 0.14), 0 0 16px rgb(161 224 231 / 0.6);
+}
+.drawer-count {
+  font-family: var(--digits);
+  font-size: 0.42em;
+  padding: 0.1em 0.6em;
+  border: 1px solid rgb(255 255 255 / 0.5);
+  border-radius: 999px;
+  transform: translateY(-0.5em);
+}
+
+.drawer-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 28px;
+  padding-top: 28px;
+  border-top: 1px solid rgb(255 255 255 / 0.14);
+}
+.drawer-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.drawer-field-wide {
+  grid-column: 1 / -1;
+}
+.drawer-field .label {
+  color: var(--faint);
+}
+.drawer-field select {
+  appearance: none;
+  background: rgb(255 255 255 / 0.07);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-inset);
+  padding: 10px 14px;
+  font-size: 14px;
+  color: #fff;
+  border-radius: 12px;
+  cursor: pointer;
+  min-width: 0;
+  transition: border-color 0.25s, background-color 0.25s;
+}
+.drawer-field select:hover {
+  border-color: var(--glass-border-hi);
+  background: rgb(255 255 255 / 0.11);
+}
+.drawer-field select option {
+  background: #0a0c12;
+  color: #fff;
+}
+.drawer-levels {
+  display: flex;
+  gap: 8px;
+}
+.drawer-lvl {
+  flex: 1;
+  padding: 10px 8px;
+  border-radius: 12px;
+  border: 1px solid var(--glass-border);
+  background: rgb(255 255 255 / 0.04);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  opacity: 0.74;
+  transition: background-color 0.25s, opacity 0.25s, border-color 0.25s, box-shadow 0.25s;
+}
+.drawer-lvl.is-on,
+.drawer-lvl:hover {
+  opacity: 1;
+  border-color: var(--glass-border-hi);
+  background: rgb(160 228 255 / 0.14);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.36), 0 6px 20px rgb(24 140 235 / 0.18);
+}
+.drawer-hint {
+  font-size: 12px;
+  color: var(--faint);
+}
+.drawer-status {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--faint);
+  padding-top: 10px;
+}
+
+/* ==================== FIXED LAYERS BEHIND THE HOME PAGE ==================== */
+
+.home {
+  position: relative;
+  background: var(--paper);
+  color: var(--ink);
+  overflow-x: clip;
+}
+
+.sphere-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden; /* the ring below grows wider than a phone screen */
+}
+
+.orb-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1px solid rgb(208 238 255 / 0.65);
+  box-shadow: 0 0 24px rgb(68 158 240 / 0.22);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rails {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.9s var(--out);
+}
+.rails.is-ready {
+  opacity: 1;
+}
+.rail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgb(255 255 255 / 0.045);
+  transition: background-color 0.45s ease;
+}
+.light .rail {
+  background: rgb(0 0 0 / 0.06);
+}
+.rail-1 { left: calc(50% - var(--R) * 2); }
+.rail-2 { left: calc(50% - var(--R)); }
+.rail-3 { display: none; }
+.rail-4 { left: calc(50% + var(--R)); }
+.rail-5 { left: calc(50% + var(--R) * 2); }
+
+.ambient-wash {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(circle at 0% 100%, rgb(161 224 231 / 0.72) 0%, rgb(1 102 201 / 0.56) 24%, rgb(15 10 114 / 0.38) 46%, transparent 68%);
+  will-change: opacity;
+}
+
+/* ==================== OPENING LOADER ==================== */
+
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+}
+
+.loader-ring {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--u) * 200);
+  height: calc(var(--u) * 200);
+  margin: calc(var(--u) * -100) 0 0 calc(var(--u) * -100);
+  color: rgb(255 255 255 / 0.65);
+  will-change: transform, opacity;
+}
+.loader-ring svg {
+  width: 100%;
+  height: 100%;
+}
+
+.loader-count {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  height: 1.3em;
+  overflow: hidden;
+  font-family: var(--digits);
+  font-weight: 300;
+  font-size: max(12px, calc(var(--u) * 16));
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: #fff;
+}
+.loader-col {
+  display: inline-flex;
+  flex-direction: column;
+  width: 0.72em;
+  text-align: center;
+  will-change: transform;
+}
+
+.loader-cross {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+}
+.loader-cross-h,
+.loader-cross-v {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  background: rgb(255 255 255 / 0.75);
+}
+.loader-cross-h {
+  width: 18px;
+  height: 1px;
+  transform: translate(-50%, -50%);
+}
+.loader-cross-v {
+  width: 1px;
+  height: 18px;
+  transform: translate(-50%, -50%);
+}
+.loader-tick {
+  position: absolute;
+  left: 50%;
+  width: 36px;
+  height: 1px;
+  background: rgb(255 255 255 / 0.25);
+  transform: translateX(-50%);
+}
+.loader-tick-t1 { top: calc(var(--R) * -0.5); }
+.loader-tick-t2 { top: calc(var(--R) * -1); }
+.loader-tick-b1 { top: calc(var(--R) * 0.5); }
+.loader-tick-b2 { top: calc(var(--R) * 1); }
+
+.loader-arcs {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--R) * 4);
+  height: calc(var(--R) * 4);
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  color: rgb(255 255 255 / 0.45);
+}
+.loader-arc {
+  stroke: currentColor;
+  stroke-width: 0.85;
+  stroke-dasharray: 1571;
+  stroke-dashoffset: calc(1571 * (1 - var(--arc, 0)));
+}
+
+/* ==================== 1. HERO ==================== */
+
+.home-main {
+  position: relative;
+  z-index: 3;
+}
+
+.hero {
+  position: relative;
+  height: 100svh;
+  min-height: 600px;
+  overflow: hidden;
+}
+
+/* ---------- The line drawing (Peacock.jsx) ---------- */
+
+/*
+ * The drawing, the step labels and the side column are laid out on the first
+ * screen (100svh), where the sphere is, and not on the hero's own height: in a
+ * short window the hero is taller than the screen, and its centre would no
+ * longer be the sphere's.
+ */
+.hero-geom {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100svh;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.9s var(--out);
+}
+.home-main.is-ready .hero-geom {
+  opacity: 1;
+}
+
+.hline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgb(255 255 255 / 0.12);
+}
+.hline-1 { top: calc(50% - var(--R)); }
+.hline-2 { top: calc(50% - var(--R) / 2); }
+.hline-3 { top: 50%; }
+.hline-4 { top: calc(50% + var(--R) / 2); }
+.hline-5 { top: calc(50% + var(--R)); }
+
+/* One drawing unit is a hundredth of the sphere's radius: the box is 6R wide, centred on the sphere. */
+.pk {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--R) * 6);
+  height: calc(var(--R) * 6);
+  margin: calc(var(--R) * -3) 0 0 calc(var(--R) * -3);
+  overflow: visible;
+}
+.pk circle,
+.pk ellipse,
+.pk line,
+.pk path {
+  fill: none;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke; /* hairlines stay one pixel at every screen size */
+}
+
+/* The orbital grid opens gently as Earth expands on scroll (--grow is set in Home.jsx). */
+.pk-base {
+  transform: scale(calc(1 + var(--grow, 0) * 0.08));
+}
+.pk-line { stroke: rgb(255 255 255 / 0.13); }
+.pk-line-faint { stroke: rgb(255 255 255 / 0.055); }
+.pk-line-dash {
+  stroke: rgb(255 255 255 / 0.14);
+  stroke-dasharray: 2 7;
+}
+.pk-tick.is-minor { stroke: rgb(255 255 255 / 0.13); }
+.pk-tick.is-major { stroke: rgb(176 232 250 / 0.34); }
+.pk-tick.is-cardinal { stroke: rgb(196 244 255 / 0.64); }
+.pk-reticle line { stroke: rgb(255 255 255 / 0.24); }
+
+/* Gentle continuous orbital motion (GPU transform only; paused under reduced motion or no-gpu). */
+@keyframes pk-turn {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes pk-pulse {
+  0%, 100% { opacity: 0.45; transform: scale(1); }
+  50% { opacity: 0.95; transform: scale(1.28); }
+}
+.pk-spin-slow {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  will-change: transform;
+  animation: pk-turn 180s linear infinite;
+}
+
+/* The accent orbits soften cleanly behind the headline in the bottom-left corner. */
+.pk-veil {
+  position: absolute;
+  inset: 0;
+  -webkit-mask-image: radial-gradient(ellipse 56% 52% at 0% 100%, transparent 0, transparent 44%, #000 82%);
+  mask-image: radial-gradient(ellipse 56% 52% at 0% 100%, transparent 0, transparent 44%, #000 82%);
+}
+/* Subtle celestial parallax against the pointer (--mx, --my) and smooth expansion on scroll. */
+.pk-fan {
+  opacity: 0;
+  transform: translate3d(calc(var(--mx, 0) * -6px), calc(var(--my, 0) * -5px), 0) scale(calc(0.95 + var(--grow, 0) * 0.14));
+  transition: opacity 1.2s var(--out) 0.25s;
+}
+.home-main.is-ready .pk-fan {
+  opacity: 1;
+  transform: translate3d(calc(var(--mx, 0) * -6px), calc(var(--my, 0) * -5px), 0) scale(calc(1 + var(--grow, 0) * 0.14));
+}
+
+.pk-tilt {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  transform: rotate(-18deg);
+}
+.pk-tilt-alt {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  transform: rotate(30deg);
+}
+.pk-orbit-back {
+  stroke: rgb(166 226 255 / 0.14);
+}
+.pk-orbit-front {
+  filter: drop-shadow(0 0 6px rgb(128 224 255 / 0.35));
+}
+.pk-orbit-alt-front {
+  stroke: rgb(255 224 176 / 0.18);
+  stroke-dasharray: 2 6;
+}
+.pk-limb-sun {
+  filter: drop-shadow(0 0 8px rgb(120 220 255 / 0.45));
+}
+.pk-arc-echo { stroke: rgb(255 255 255 / 0.13); }
+
+.pk circle.pk-node {
+  fill: rgb(255 255 255 / 0.88);
+  stroke: none;
+}
+.pk circle.pk-node.is-pin {
+  fill: #bcefff;
+  filter: drop-shadow(0 0 4px rgb(140 230 255 / 0.8));
+}
+.pk circle.pk-node.is-accent {
+  fill: #d8f8ff;
+  filter: drop-shadow(0 0 7px rgb(120 225 255 / 0.92));
+}
+.pk circle.pk-node.is-warm {
+  fill: #ffdfa0;
+  filter: drop-shadow(0 0 6px rgb(255 204 118 / 0.88));
+}
+.pk circle.pk-node-halo {
+  stroke: rgb(148 232 255 / 0.52);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pk-pulse 3.4s ease-in-out infinite;
+}
+.pk circle.pk-node-halo.is-warm-halo {
+  stroke: rgb(255 212 134 / 0.46);
+}
+/* True 3D planetary occlusion: beacon shines across the front belly and eclipses behind Earth! */
+@keyframes pk-glide-front-back {
+  0%   { offset-distance: 0%;   opacity: 0.9; }
+  25%  { offset-distance: 25%;  opacity: 1; }
+  50%  { offset-distance: 50%;  opacity: 0.9; }
+  59%  { offset-distance: 59%;  opacity: 0.65; }
+  63%  { offset-distance: 63%;  opacity: 0; }
+  87%  { offset-distance: 87%;  opacity: 0; }
+  91%  { offset-distance: 91%;  opacity: 0.65; }
+  100% { offset-distance: 100%; opacity: 0.9; }
+}
+@keyframes pk-glide-warm {
+  0%   { offset-distance: 100%; opacity: 0.85; }
+  12%  { offset-distance: 88%;  opacity: 0; }
+  38%  { offset-distance: 62%;  opacity: 0; }
+  43%  { offset-distance: 57%;  opacity: 0.72; }
+  75%  { offset-distance: 25%;  opacity: 1; }
+  100% { offset-distance: 0%;   opacity: 0.85; }
+}
+.pk-sat-glide {
+  offset-path: path('M -144 0 A 144 42 0 1 0 144 0 A 144 42 0 1 0 -144 0');
+  will-change: transform, opacity;
+  animation: pk-glide-front-back 26s linear infinite;
+  animation-delay: -6.5s;
+}
+.pk-sat-warm {
+  offset-path: path('M -164 0 A 164 46 0 1 0 164 0 A 164 46 0 1 0 -164 0');
+  will-change: transform, opacity;
+  animation: pk-glide-warm 38s linear infinite;
+  animation-delay: -26s;
+}
+.hero-geom.is-paused .pk-spin-slow,
+.hero-geom.is-paused .pk-node-halo,
+.hero-geom.is-paused .pk-sat-glide,
+.hero-geom.is-paused .pk-sat-warm {
+  animation-play-state: paused;
+}
+.no-gpu .diagram-layer.is-on .dg-wave,
+.no-gpu .pk-spin-slow,
+.no-gpu .pk-node-halo,
+.no-gpu .pk-sat-glide,
+.no-gpu .pk-sat-warm {
+  animation: none;
+}
+
+/* ---------- Words in the hero ---------- */
+
+/* Right of the sphere: crisp value statement + sculpted frosted-glass live phrase card. */
+.hero-side {
+  position: absolute;
+  top: 0;
+  height: 100svh;
+  left: calc(50% + var(--R) + max(20px, calc(var(--u) * 32)));
+  right: max(var(--pad), calc(var(--u) * 44));
+  max-width: 408px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 22px;
+  padding: 64px 0 48px;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition: transform 0.85s var(--out) 0.25s;
+}
+.home-main.is-ready .hero-side {
+  transform: translateY(0);
+}
+
+/*
+ * Glass that stands beside the sun catches its light along the edges that face it. Sunlight
+ * does not weaken across a window, so only the direction matters: the page sets --sun-angle
+ * (the way to the sun as a CSS gradient angle) and --sun-lit (how much of the sun shows, 0 to 1).
+ */
+.sunlit::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  background: linear-gradient(
+    var(--sun-angle, 45deg),
+    transparent 46%,
+    rgb(255 128 64 / 0.22) 64%,
+    rgb(255 176 108 / 0.7) 84%,
+    rgb(255 236 206 / 0.98) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: var(--sun-lit, 0);
+}
+
+/* The two things in that box do the fading, not the box: a box that is less than opaque is a
+   group of its own, and the glass card inside would have nothing but that group to blur.
+   They appear when the page opens. As the page scrolls the planet grows towards them, and they
+   fade out before its bright limb reaches their text (Home.jsx sets --stay). */
+.hero-side > * {
+  opacity: 0;
+}
+.home-main.is-ready .hero-side > * {
+  opacity: var(--stay, 1);
+  animation: heroSideIn 0.85s var(--out) 0.25s backwards;
+}
+@keyframes heroSideIn {
+  from {
+    opacity: 0;
+  }
+}
+.hero-side.is-gone > * {
+  visibility: hidden;
+}
+
+.hero-lead {
+  font-size: clamp(14px, calc(var(--u) * 19), 18px);
+  line-height: 1.62;
+  color: rgb(255 255 255 / 0.88);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.55), 0 2px 20px rgb(0 0 0 / 0.82);
+}
+
+.phrase {
+  position: relative;
+  padding: 22px 24px;
+  border-radius: 20px;
+  border: 1px solid var(--glass-border);
+  /* A dark layer under the glass: the sun's glare falls on this card, and its text has to stay readable. */
+  background: linear-gradient(rgb(3 7 18 / 0.34), rgb(3 7 18 / 0.34)), var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur-safari);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-inset), var(--glass-shadow);
+  pointer-events: auto;
+  overflow: hidden;
+  transition: border-color 0.35s var(--out), box-shadow 0.35s var(--out);
+}
+.phrase::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(circle at 12% 0%, rgb(186 238 255 / 0.18) 0%, transparent 56%);
+}
+.phrase:hover {
+  border-color: var(--glass-border-hi);
+  box-shadow: var(--glass-inset), 0 24px 60px rgb(0 8 28 / 0.58), 0 0 32px rgb(98 202 255 / 0.12);
+}
+.phrase-kicker {
+  color: var(--ice);
+  opacity: 0.88;
+  white-space: normal;
+}
+.phrase-text {
+  margin-top: 10px;
+  font-size: clamp(20px, calc(var(--u) * 28), 28px);
+  line-height: 1.3;
+  color: #fff;
+}
+.phrase-roman {
+  margin-top: 4px;
+  font-size: max(13px, calc(var(--u) * 16));
+  color: var(--ice);
+}
+.phrase-meaning {
+  margin-top: 6px;
+  font-size: max(14px, calc(var(--u) * 17));
+  line-height: 1.5;
+  color: var(--soft);
+}
+.phrase-actions {
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.phrase-actions .chip {
+  padding: 7px 14px;
+  white-space: nowrap;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: linear-gradient(145deg, rgb(255 255 255 / 0.14) 0%, rgb(172 232 255 / 0.06) 100%);
+}
+
+/* The four lesson steps, set along the horizontal centre line */
+.hero-tags {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100svh;
+  pointer-events: none;
+}
+.hero-tag {
+  position: absolute;
+  bottom: calc(50% + 6px);
+  pointer-events: auto;
+  color: #fff;
+  text-shadow: 0 0 10px rgb(0 10 70 / 0.95), 0 0 3px rgb(0 10 70 / 0.9), 0 1px 14px rgb(0 8 36 / 0.7);
+  opacity: 0;
+  transition: opacity 0.8s var(--out) 0.25s, color 0.3s;
+}
+.home-main.is-ready .hero-tag {
+  opacity: 1;
+}
+.hero-tag:hover {
+  color: var(--ice);
+}
+.tag-1 { left: var(--pad); }
+.tag-2 { left: calc(50% - var(--R) + var(--u) * 26); }
+.tag-4 { right: var(--pad); }
+.tag-3 {
+  left: calc(50% + var(--R) * 0.44);
+  margin: 0 0 -5px -11px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgb(0 14 78 / 0.58);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  text-shadow: none;
+}
+
+/* Bottom-left: what you will learn, and the sculpted frosted-glass start capsule. */
+.hero-main {
+  position: absolute;
+  left: var(--pad);
+  right: var(--pad);
+  bottom: calc(var(--u) * 34);
+  pointer-events: none;
+}
+
+.hero-eyebrow {
+  font-size: var(--t-label);
+  line-height: 1.5;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.76);
+  text-shadow: 0 1px 12px rgb(0 0 0 / 0.7);
+  opacity: 0;
+  transition: opacity 0.85s var(--out) 0.2s;
+}
+.home-main.is-ready .hero-eyebrow {
+  opacity: 1;
+}
+
+.hero-title {
+  margin-top: calc(var(--u) * 10);
+  font-size: clamp(32px, calc(var(--u) * 80), 86px);
+  line-height: 1.28;
+  letter-spacing: 0.01em;
+  color: #fff;
+  text-shadow: 0 4px 28px rgb(0 4 18 / 0.55);
+}
+
+.split-line {
+  display: block;
+}
+.split-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+.hero-title .ch {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(18%);
+  transition: opacity 0.72s var(--out), transform 0.8s var(--out);
+  transition-delay: calc(var(--r) * 0.42s);
+}
+.home-main.is-ready .hero-title .ch {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* "I speak" / "I want to learn" / Start — one continuous piece of frosted glass */
+.start {
+  margin-top: calc(var(--u) * 26);
+  display: inline-flex;
+  align-items: stretch;
+  max-width: 100%;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg-strong);
+  -webkit-backdrop-filter: var(--glass-blur-safari);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-inset), var(--glass-shadow);
+  pointer-events: auto;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.85s var(--out) 0.45s, transform 0.85s var(--out) 0.45s, border-color 0.3s ease;
+}
+.start:hover {
+  border-color: rgb(192 238 255 / 0.36);
+}
+.home-main.is-ready .start {
+  opacity: 1;
+  transform: translateY(0);
+}
+.start-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-width: max(150px, calc(var(--u) * 250));
+  padding: 12px 20px 13px;
+  border-right: 1px solid rgb(255 255 255 / 0.14);
+  cursor: pointer;
+  transition: background-color 0.25s ease;
+}
+.start-cell:hover {
+  background: rgb(255 255 255 / 0.05);
+}
+.start-cell .label {
+  color: rgb(255 255 255 / 0.64);
+}
+.start-cell select {
+  appearance: none;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 2px 1.3em 2px 0;
+  font-size: max(15px, calc(var(--u) * 21));
+  line-height: 1.3;
+  color: #fff;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  background-image: linear-gradient(45deg, transparent 50%, rgb(255 255 255 / 0.78) 50%), linear-gradient(135deg, rgb(255 255 255 / 0.78) 50%, transparent 50%);
+  background-position: calc(100% - 0.5em) 58%, calc(100% - 0.2em) 58%;
+  background-size: 0.3em 0.3em;
+  background-repeat: no-repeat;
+}
+.start-cell select option {
+  background: #0a0c12;
+  color: #fff;
+}
+.start-cell:focus-within {
+  background: rgb(168 232 255 / 0.09);
+}
+.start-cell select:focus-visible {
+  outline: none;
+}
+.start-go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7em;
+  padding: 0 calc(var(--u) * 36);
+  min-width: max(150px, calc(var(--u) * 240));
+  background: linear-gradient(145deg, rgb(255 255 255 / 0.94) 0%, rgb(214 244 255 / 0.88) 100%);
+  color: #061022;
+  font-weight: 500;
+  font-size: max(12px, calc(var(--u) * 15));
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 #fff;
+  transition: background 0.28s ease, box-shadow 0.28s ease;
+}
+.start-go:hover {
+  background: linear-gradient(145deg, #ffffff 0%, #9ce8f5 100%);
+  box-shadow: inset 0 1px 0 #fff, 0 0 26px rgb(140 232 255 / 0.42);
+}
+.start-go span {
+  transition: translate 0.4s var(--out);
+}
+.start-go:hover span {
+  translate: 4px 0;
+}
+
+/* ==================== 2. HELLO: THE FIRST WORD ==================== */
+
+.intro {
+  position: relative;
+  padding: 28vh 0 22vh;
+}
+
+.intro-hello {
+  padding-left: calc(50% - var(--R) * 2 - var(--u) * 14);
+  padding-right: var(--pad);
+}
+.hello-word {
+  display: block;
+  font-size: clamp(68px, calc(var(--u) * 256), 270px);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+.hello-play {
+  margin-top: calc(var(--u) * 20);
+  margin-left: calc(var(--u) * 14);
+}
+
+.intro-body {
+  margin-top: calc(var(--u) * 72);
+  padding-left: calc(50% - var(--R));
+  padding-right: calc(50% - var(--R) * 2);
+}
+
+.intro-copy {
+  font-size: clamp(24px, calc(var(--u) * 64), 68px);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-shadow: 0 2px 26px rgb(0 8 36 / 0.35);
+}
+.intro-copy .ch {
+  color: rgb(255 255 255 / 0.28);
+  transition: color 0.35s ease;
+}
+.intro-copy .ch.is-lit {
+  color: #fff;
+}
+
+.intro-sub {
+  margin-top: calc(var(--u) * 78);
+  margin-left: var(--R);
+  max-width: calc(var(--R) * 1.45);
+  display: grid;
+  gap: 28px;
+  justify-items: start;
+}
+.intro-note {
+  font-size: var(--t-note);
+  line-height: 1.72;
+  color: rgb(255 255 255 / 0.9);
+  text-shadow: 0 1px 16px rgb(0 8 36 / 0.45);
+}
+
+/* ==================== 3. LIVING LANGUAGE MANIFESTO & FIRST LESSON ==================== */
+
+.stage {
+  position: relative;
+  background:
+    radial-gradient(ellipse 72% 48% at 50% 34%, rgb(16 74 148 / 0.28) 0%, rgb(6 22 58 / 0.18) 46%, transparent 78%),
+    linear-gradient(180deg, rgb(2 6 16 / 0) 0%, #030712 8%, #02050d 92%, rgb(2 6 16 / 0) 100%);
+  padding: 14vh 0 12vh;
+}
+
+.stage-statement {
+  position: relative;
+  min-height: 92svh;
+  display: grid;
+  place-items: center;
+  padding: 48px calc(50% - var(--R) * 2);
+  overflow: hidden;
+}
+
+.stage-astrolabe {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(880px, 86vw);
+  height: min(880px, 86vw);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0.72;
+}
+.stage-astrolabe circle,
+.stage-astrolabe ellipse,
+.stage-astrolabe line {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.stage-ring {
+  stroke: rgb(176 232 255 / 0.14);
+  stroke-width: 1;
+}
+.stage-ring.is-dash {
+  stroke: rgb(255 255 255 / 0.11);
+  stroke-dasharray: 2.5 8;
+  transform-origin: 0 0;
+  animation: pk-turn 240s linear infinite;
+}
+.stage-ring.is-faint {
+  stroke: rgb(255 255 255 / 0.055);
+}
+.stage-ring.is-tilt {
+  stroke: rgb(138 220 255 / 0.17);
+}
+.stage-axis {
+  stroke: rgb(255 255 255 / 0.045);
+  stroke-width: 0.75;
+}
+
+.stage-core {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1040px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 36px;
+  text-align: center;
+}
+
+.stage-kicker {
+  color: var(--ice);
+  opacity: 0.88;
+}
+
+.stage-headline {
+  text-align: center;
+  font-size: clamp(32px, calc(var(--u) * 76), 82px);
+  line-height: 1.24;
+  letter-spacing: -0.01em;
+  text-shadow: 0 6px 36px rgb(0 8 28 / 0.72);
+}
+
+/* Interactive 8-Language Living Constellation */
+.stage-langs {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.stage-lang-pill {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 15px 18px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur-safari);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-inset), 0 12px 30px rgb(0 4 18 / 0.36);
+  text-align: left;
+  transition: border-color 0.28s var(--out), background 0.28s var(--out), box-shadow 0.28s var(--out), transform 0.28s var(--out);
+}
+.stage-lang-pill:hover {
+  border-color: color-mix(in srgb, var(--lang-accent, #a1e0e7) 68%, rgb(255 255 255 / 0.4));
+  background: linear-gradient(150deg, color-mix(in srgb, var(--lang-accent, #a1e0e7) 14%, rgb(255 255 255 / 0.10)) 0%, rgb(6 14 30 / 0.42) 100%);
+  transform: translateY(-2px);
+  box-shadow: var(--glass-inset), 0 18px 40px rgb(0 6 24 / 0.48), 0 0 24px color-mix(in srgb, var(--lang-accent, #a1e0e7) 18%, transparent);
+}
+.stage-lang-pill.is-active {
+  border-color: color-mix(in srgb, var(--lang-accent, #a1e0e7) 82%, #fff);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--lang-accent, #a1e0e7) 20%, rgb(255 255 255 / 0.12)) 0%, rgb(6 14 32 / 0.48) 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.56), 0 14px 36px rgb(0 8 28 / 0.46), 0 0 28px color-mix(in srgb, var(--lang-accent, #a1e0e7) 24%, transparent);
+}
+.stage-lang-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.stage-lang-dot {
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  background: var(--lang-accent, var(--ice));
+  box-shadow: 0 0 10px var(--lang-accent, var(--ice));
+}
+.stage-lang-reach {
+  font-family: var(--digits);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--faint);
+}
+.stage-lang-hello {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(20px, 1.75vw, 26px);
+  line-height: 1.24;
+  color: #fff;
+  margin-top: 2px;
+}
+.stage-lang-hello:lang(hi),
+.stage-lang-hello:lang(ja) {
+  font-family: var(--sans);
+  font-style: normal;
+  font-size: clamp(18px, 1.55vw, 22px);
+}
+.stage-lang-name {
+  font-size: 11.5px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.64);
+}
+.stage-lang-pill.is-active .stage-lang-name {
+  color: rgb(255 255 255 / 0.92);
+}
+
+/* Unified Liquid Glass architectural bridge ribbon */
+.stage-bridge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+  padding: 12px 24px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg-pill);
+  -webkit-backdrop-filter: var(--glass-blur-safari);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-inset), 0 14px 36px rgb(0 4 18 / 0.42);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: rgb(255 255 255 / 0.72);
+}
+.stage-bridge-stat strong {
+  font-family: var(--digits);
+  color: #fff;
+  font-weight: 500;
+  margin-right: 5px;
+}
+.stage-bridge-sep {
+  width: 1px;
+  height: 14px;
+  background: rgb(255 255 255 / 0.16);
+}
+.stage-bridge-link {
+  color: var(--ice);
+  font-weight: 400;
+  transition: color 0.25s ease;
+}
+.stage-bridge-link:hover {
+  color: #fff;
+}
+
+.stage-cta {
+  min-height: 46svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  text-align: center;
+  padding: 24px var(--pad);
+}
+
+.stage-play {
+  max-width: 14em;
+  font-size: clamp(36px, calc(var(--u) * 100), 108px);
+  line-height: 1.14;
+  letter-spacing: 0.015em;
+  color: #fff;
+  text-wrap: balance;
+  transition: color 0.35s ease;
+}
+.stage-play:hover {
+  color: var(--ice);
+}
+.stage-caption {
+  font-size: var(--t-note);
+  color: var(--soft);
+}
+
+/* ==================== 4. HOW IT WORKS ==================== */
+
+.method {
+  position: relative;
+  padding: 13vh 0 14vh;
+}
+
+.method-head {
+  padding-left: calc(50% - var(--R) * 2);
+  padding-right: calc(50% - var(--R) * 2);
+  display: grid;
+  grid-template-columns: 1.35fr 0.65fr;
+  align-items: end;
+  gap: 40px;
+}
+.method-kicker {
+  grid-column: 1 / -1;
+  color: var(--faint);
+}
+.method-intro {
+  font-size: clamp(26px, calc(var(--u) * 64), 68px);
+  line-height: 1.32;
+  letter-spacing: -0.01em;
+}
+.method-side {
+  font-size: var(--t-note);
+  line-height: 1.7;
+  color: var(--soft);
+  max-width: 34ch;
+  justify-self: end;
+}
+
+.method-grid {
+  margin-top: 11vh;
+  padding-left: calc(50% - var(--R) * 2);
+  padding-right: calc(50% - var(--R) * 2);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+}
+
+.method-diagram {
+  position: sticky;
+  top: 24vh;
+  display: grid;
+  place-items: center;
+  padding-right: 40px;
+}
+.pillar-svg {
+  width: min(470px, calc(var(--R) * 1.5));
+  height: auto;
+  color: #fff;
+  overflow: visible;
+}
+.diagram-layer {
+  opacity: 0;
+  transition: opacity 0.6s var(--out);
+}
+.diagram-layer.is-on {
+  opacity: 1;
+}
+
+/* The drawing itself (home/Diagram.jsx): a planet lit further by each step, inside a ring that counts the steps. */
+.dg-axis {
+  stroke: currentColor;
+  stroke-opacity: 0.1;
+  stroke-dasharray: 2 4;
+}
+.dg-ring {
+  stroke: currentColor;
+  stroke-opacity: 0.2;
+  stroke-dasharray: 1 5;
+}
+.dg-progress {
+  stroke: var(--ice);
+  stroke-opacity: 0.85;
+  stroke-width: 1.2;
+  transition: stroke-dasharray 1s var(--out);
+}
+/* The edge of the light is an ellipse in the planet's mask; squeezing it moves the terminator. */
+.dg-term {
+  transition: transform 1s var(--out);
+}
+.dg-air {
+  stroke-width: 5;
+  opacity: 0.55;
+}
+.dg-limb {
+  stroke-width: 1;
+}
+.dg-sun {
+  transition: opacity 1s var(--out);
+}
+.dg-wave {
+  stroke: currentColor;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+.dg-wave:nth-child(1) { stroke-opacity: 0.85; }
+.dg-wave:nth-child(2) { stroke-opacity: 0.55; }
+.dg-wave:nth-child(3) { stroke-opacity: 0.3; }
+@keyframes dg-arrive {
+  0% { transform: scale(1.12); opacity: 0; }
+  40% { opacity: 1; }
+  100% { transform: scale(1); opacity: 0.15; }
+}
+@keyframes dg-leave {
+  0% { transform: scale(1); opacity: 0.15; }
+  40% { opacity: 1; }
+  100% { transform: scale(1.12); opacity: 0; }
+}
+.diagram-layer.is-on .dg-wave-in {
+  animation: dg-arrive 2.6s ease-out infinite;
+}
+.diagram-layer.is-on .dg-wave-out {
+  animation: dg-leave 2.6s ease-out infinite;
+}
+.diagram-layer.is-on .dg-wave-in:nth-child(2),
+.diagram-layer.is-on .dg-wave-out:nth-child(2) {
+  animation-delay: 0.45s;
+}
+.diagram-layer.is-on .dg-wave-in:nth-child(3) {
+  animation-delay: 0s;
+}
+.diagram-layer.is-on .dg-wave-in:nth-child(1),
+.diagram-layer.is-on .dg-wave-out:nth-child(3) {
+  animation-delay: 0.9s;
+}
+.dg-orbit {
+  stroke: currentColor;
+  stroke-opacity: 0.6;
+}
+.dg-orbit.is-back {
+  stroke-opacity: 0.26;
+  stroke-dasharray: 2 4;
+}
+.dg-voice {
+  fill: #fff;
+}
+.dg-voice.is-partner {
+  fill: var(--ice);
+  opacity: 0.8;
+}
+.dg-voice-halo {
+  stroke: currentColor;
+  stroke-opacity: 0.45;
+}
+.dg-gap {
+  stroke: currentColor;
+  stroke-opacity: 0.5;
+  stroke-dasharray: 2 3;
+}
+.dg-mark {
+  fill: currentColor;
+  opacity: 0.75;
+}
+.dg-mark.is-first {
+  fill: var(--ice);
+  opacity: 1;
+}
+.dg-step-dot {
+  fill: currentColor;
+  opacity: 0.3;
+  transition: opacity 0.5s var(--out), fill 0.5s var(--out);
+}
+.dg-step.is-done .dg-step-dot {
+  opacity: 0.75;
+}
+.dg-step.is-on .dg-step-dot {
+  opacity: 1;
+  fill: var(--ice);
+}
+.dg-step-halo {
+  stroke: var(--ice);
+  opacity: 0;
+  transition: opacity 0.5s var(--out);
+}
+.dg-step.is-on .dg-step-halo {
+  opacity: 0.7;
+}
+.dg-step-num {
+  font-family: var(--digits);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  fill: currentColor;
+  opacity: 0.32;
+  transition: opacity 0.5s var(--out);
+}
+.dg-step.is-on .dg-step-num {
+  opacity: 0.95;
+}
+
+.method-list {
+  display: grid;
+  gap: 16vh;
+  padding-left: calc(var(--u) * 32);
+}
+.pillar {
+  opacity: 0.42;
+  transition: opacity 0.55s var(--out);
+}
+.pillar.is-active {
+  opacity: 1;
+}
+.pillar-num {
+  display: block;
+  font-family: var(--digits);
+  font-size: max(11px, calc(var(--u) * 13));
+  letter-spacing: 0.12em;
+  color: var(--faint);
+  margin-bottom: 10px;
+}
+.pillar-title {
+  font-size: clamp(32px, calc(var(--u) * 85), 86px);
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+  margin-bottom: 18px;
+}
+.pillar-body {
+  font-size: max(15px, calc(var(--u) * 18));
+  line-height: 1.75;
+  color: var(--soft);
+  max-width: 44ch;
+}
+
+/* ==================== 5. THE SITUATIONS: 12-COLUMN EDITORIAL SHOWCASE ==================== */
+
+.gallery {
+  position: relative;
+  padding: 14vh 0 16vh;
+  background:
+    radial-gradient(ellipse 68% 52% at 14% 26%, rgb(16 78 156 / 0.24) 0%, transparent 66%),
+    radial-gradient(ellipse 62% 48% at 88% 72%, rgb(14 96 138 / 0.20) 0%, transparent 68%);
+}
+
+.gallery-header {
+  padding-left: calc(50% - var(--R) * 2);
+  padding-right: calc(50% - var(--R) * 2);
+  margin-bottom: 48px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px 40px;
+  flex-wrap: wrap;
+}
+.gallery-header-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 680px;
+}
+.gallery-kicker {
+  color: var(--ice);
+  opacity: 0.86;
+}
+.gallery-heading {
+  font-size: clamp(28px, calc(var(--u) * 56), 60px);
+  line-height: 1.22;
+  letter-spacing: -0.015em;
+  color: #fff;
+}
+.gallery-all-btn {
+  padding: 11px 22px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg-pill);
+  -webkit-backdrop-filter: var(--glass-blur-safari);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-inset), 0 10px 26px rgb(0 4 18 / 0.34);
+  transition: border-color 0.25s ease, transform 0.28s var(--out), color 0.25s ease;
+}
+.gallery-all-btn:hover {
+  border-color: var(--glass-border-hi);
+  color: var(--ice);
+  transform: translateY(-1px);
+}
+
+.gallery-grid {
+  padding-left: calc(50% - var(--R) * 2);
+  padding-right: calc(50% - var(--R) * 2);
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 22px;
+  align-items: stretch;
+}
+
+.gallery-item {
+  display: flex;
+  min-width: 0;
+}
+.span-7 { grid-column: span 7; }
+.span-5 { grid-column: span 5; }
+.span-4 { grid-column: span 4; }
+
+/* Unified sculpted Liquid Glass editorial card (obsidian & Velum cobalt tonal pairing) */
+.gallery-card {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: 24px;
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  background: linear-gradient(160deg, rgb(14 22 40 / 0.72) 0%, rgb(5 9 19 / 0.86) 100%);
+  -webkit-backdrop-filter: var(--glass-blur-safari);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-inset), var(--glass-shadow);
+  transition: border-color 0.32s var(--out), box-shadow 0.32s var(--out), transform 0.38s var(--out);
+}
+.gallery-card:hover {
+  border-color: var(--glass-border-hi);
+  transform: translateY(-4px);
+  box-shadow: var(--glass-inset), 0 28px 64px rgb(0 8 28 / 0.58), 0 0 32px rgb(120 218 255 / 0.14);
+}
+
+/* Signature Velum / Maple Research electric cobalt editorial contrast card */
+.gallery-card.is-cobalt {
+  border-color: rgb(134 192 255 / 0.40);
+  background: linear-gradient(162deg, #0638bf 0%, #042894 46%, #021658 100%);
+  box-shadow:
+    inset 0 1px 0.5px rgb(255 255 255 / 0.42),
+    inset 0 -1px 0 rgb(118 190 255 / 0.24),
+    0 22px 54px rgb(2 16 68 / 0.54);
+}
+.gallery-card.is-cobalt:hover {
+  border-color: rgb(186 226 255 / 0.72);
+  box-shadow:
+    inset 0 1px 0.5px rgb(255 255 255 / 0.56),
+    0 28px 68px rgb(4 34 132 / 0.64),
+    0 0 36px rgb(46 132 255 / 0.28);
+}
+
+.gallery-art {
+  position: relative;
+  height: 224px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-bottom: 1px solid rgb(255 255 255 / 0.12);
+}
+.span-7 .gallery-art {
+  height: 254px;
+}
+
+.gallery-art-badges {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+.gallery-index {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.26);
+  background: rgb(4 10 24 / 0.84);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.45);
+  font-family: ui-monospace, 'SF Mono', var(--digits), monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: rgb(255 255 255 / 0.94);
+}
+.gallery-lvl {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  background: rgb(4 10 24 / 0.78);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.42);
+  font-family: ui-monospace, 'SF Mono', var(--digits), monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(218 244 255 / 0.94);
+}
+
+.gallery-body {
+  flex: 1;
+  padding: 20px 22px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.gallery-title {
+  font-size: clamp(20px, 1.6vw, 25px);
+  line-height: 1.22;
+  letter-spacing: -0.015em;
+  color: #fff;
+}
+.gallery-dialogue {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgb(255 255 255 / 0.11);
+  background: rgb(255 255 255 / 0.04);
+}
+.gallery-card.is-cobalt .gallery-dialogue {
+  border-color: rgb(255 255 255 / 0.20);
+  background: rgb(2 14 58 / 0.34);
+}
+.gallery-quote {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(15px, 1.15vw, 17.5px);
+  line-height: 1.44;
+  color: rgb(242 250 255 / 0.97);
+}
+.gallery-quote:lang(hi),
+.gallery-quote:lang(ja) {
+  font-family: var(--sans);
+  font-style: normal;
+  font-size: 15px;
+}
+.gallery-meaning {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: rgb(224 238 255 / 0.72);
+}
+.gallery-foot {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid rgb(255 255 255 / 0.11);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.gallery-lines {
+  font-family: ui-monospace, 'SF Mono', var(--digits), monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.56);
+}
+.gallery-go {
+  font-size: 12px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ice);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: color 0.25s ease, transform 0.28s var(--out);
+}
+.gallery-card.is-cobalt .gallery-go {
+  color: #fff;
+}
+.gallery-card:hover .gallery-go {
+  color: #fff;
+  transform: translateX(3px);
+}
+
+/* Row 3 companion: Interactive 3D Dotted Orbital Earth Spotlight card */
+.world-spotlight {
+  position: relative;
+  width: 100%;
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 26px 26px 24px;
+  border-radius: 24px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--spot-accent, #7cdbff) 42%, rgb(255 255 255 / 0.20));
+  background: #030916;
+  box-shadow: var(--glass-inset), var(--glass-shadow);
+  transition: border-color 0.32s var(--out), transform 0.38s var(--out), box-shadow 0.32s var(--out);
+}
+.world-spotlight:hover {
+  border-color: var(--spot-accent, var(--glass-border-hi));
+  transform: translateY(-4px);
+  box-shadow: var(--glass-inset), 0 28px 64px rgb(0 8 28 / 0.58), 0 0 38px color-mix(in srgb, var(--spot-accent, #4de1ff) 26%, transparent);
+}
+.world-spot-canvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.world-spot-canvas::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(12deg, rgb(3 9 22 / 0.92) 8%, rgb(3 9 22 / 0.52) 48%, transparent 82%);
+}
+.world-spot-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.world-spot-kicker {
+  font-family: ui-monospace, 'SF Mono', var(--digits), monospace;
+  color: var(--spot-accent, var(--ice));
+}
+.world-spot-title {
+  font-size: clamp(24px, 2.2vw, 34px);
+  line-height: 1.16;
+  letter-spacing: -0.015em;
+  color: #fff;
+  max-width: 13ch;
+  text-shadow: 0 2px 18px rgb(0 6 20 / 0.8);
+}
+.world-spot-meta {
+  font-size: 14px;
+  color: rgb(255 255 255 / 0.82);
+}
+.world-spot-meta em {
+  font-family: inherit;
+  font-style: normal;
+  font-weight: 500;
+  color: #fff;
+}
+.world-spot-hubs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 2px;
+}
+.world-spot-hub {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.20);
+  background: rgb(4 10 24 / 0.72);
+  font-size: 11.5px;
+  color: rgb(255 255 255 / 0.92);
+}
+.world-spot-hub i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--spot-accent, var(--ice));
+  box-shadow: 0 0 7px var(--spot-accent, var(--ice));
+}
+.world-spot-go {
+  margin-top: 10px;
+  padding-top: 14px;
+  border-top: 1px solid rgb(255 255 255 / 0.14);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--spot-accent, var(--ice));
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: color 0.25s ease, transform 0.28s var(--out);
+}
+.world-spotlight:hover .world-spot-go {
+  color: #fff;
+  transform: translateX(3px);
+}
+
+@media (min-width: 641px) and (max-width: 1040px) {
+  .stage-langs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .span-7,
+  .span-5,
+  .span-4 {
+    grid-column: span 6;
+  }
+  .gallery-item:last-child {
+    grid-column: span 12;
+  }
+}
+
+/* ==================== 6. ONE LAST INVITATION ==================== */
+
+.closing {
+  position: relative;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 0 var(--pad);
+}
+
+.closing-rings {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.closing-rings span {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  aspect-ratio: 1;
+}
+.closing-rings span:nth-child(1) { width: calc(var(--R) * 0.85); }
+.closing-rings span:nth-child(2) { width: calc(var(--R) * 1.55); }
+.closing-rings span:nth-child(3) { width: calc(var(--R) * 2.25); }
+.closing-rings span:nth-child(4) { width: calc(var(--R) * 2.95); }
+
+.closing-link {
+  position: relative;
+  z-index: 2;
+  font-size: clamp(44px, calc(var(--u) * 190), 204px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: #fff;
+  text-align: center;
+  text-wrap: balance;
+  transition: color 0.4s ease;
+}
+.closing-link:hover {
+  color: var(--ice);
+}
+
+/* ==================== 7. THE LIGHT FOOTER ==================== */
+
+.site-footer {
+  position: relative;
+  z-index: 4;
+  min-height: 100svh;
+  background: #f5f5f5;
+  color: #111;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  padding: 12vh calc(50% - var(--R) * 2);
+}
+
+/* Four circles, one in each column of the grid */
+.footer-arcs {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.footer-arcs span {
+  position: absolute;
+  top: 50%;
+  width: var(--R);
+  aspect-ratio: 1;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  border: 1px solid rgb(0 0 0 / 0.08);
+}
+.footer-arcs span:nth-child(1) { left: calc(50% - var(--R) * 2); }
+.footer-arcs span:nth-child(2) { left: calc(50% - var(--R)); }
+.footer-arcs span:nth-child(3) { left: 50%; }
+.footer-arcs span:nth-child(4) { left: calc(50% + var(--R)); }
+
+.footer-grid {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 48px;
+}
+
+/* The last word of the page, in the language being learned, across the two middle circles. Press it to hear it. */
+.footer-bye {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  text-align: center;
+}
+.footer-bye-word {
+  font-size: clamp(46px, calc(var(--R) * 0.29), 132px);
+  line-height: 1.12;
+  color: #111;
+  transition: opacity 0.25s, letter-spacing 0.6s var(--out);
+}
+.footer-bye-word:hover,
+.footer-bye-word.is-on {
+  opacity: 0.55;
+}
+.footer-bye-meaning {
+  color: #6a6a6a;
+}
+/* Between a phone and a laptop the two side columns need the whole width: the farewell takes a row of its own. */
+@media (min-width: 641px) and (max-width: 1040px) {
+  .footer-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .footer-bye {
+    grid-column: 1 / -1;
+    order: -1;
+    margin-bottom: 28px;
+  }
+  .footer-bye-word {
+    font-size: clamp(56px, 9vw, 92px);
+  }
+}
+
+.footer-nav {
+  display: grid;
+  gap: calc(var(--u) * 44);
+  justify-items: start;
+}
+.footer-nav-item {
+  font-size: clamp(22px, calc(var(--u) * 32), 34px);
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  color: #111;
+  transition: opacity 0.25s, transform 0.4s var(--out);
+}
+.footer-nav-item:hover {
+  opacity: 0.55;
+  transform: translateX(6px);
+}
+
+.footer-info {
+  display: grid;
+  gap: 36px;
+  justify-items: end;
+  text-align: right;
+}
+.footer-label {
+  display: block;
+  font-size: max(12px, calc(var(--u) * 15));
+  color: #666;
+  margin-bottom: 6px;
+}
+.footer-block p {
+  font-size: max(14px, calc(var(--u) * 16));
+  letter-spacing: 0.04em;
+  line-height: 1.65;
+}
+.footer-clock {
+  font-family: var(--digits);
+  color: #444;
+}
+.footer-quick {
+  display: grid;
+  gap: 6px;
+  justify-items: end;
+}
+.footer-quick a {
+  font-size: max(14px, calc(var(--u) * 16));
+  letter-spacing: 0.04em;
+  transition: opacity 0.25s;
+}
+.footer-quick a:hover {
+  opacity: 0.5;
+}
+
+/* ==================== PHONES AND NARROW WINDOWS (the 390-unit canvas, see base.css) ==================== */
+
+@media (max-width: 640px) {
+  .chrome-link,
+  .chrome-tagline {
+    display: none;
+  }
+  .drawer {
+    width: 100vw;
+  }
+  .drawer-inner {
+    padding: 84px 28px 48px;
+    gap: 40px;
+  }
+  .drawer-meta {
+    grid-template-columns: 1fr;
+  }
+  .rail-1,
+  .rail-5 {
+    display: none;
+  }
+
+  /* The sphere fills the width, so the words go above and below it. */
+  .hero {
+    min-height: 580px;
+  }
+  .hero-side {
+    top: 58px;
+    height: auto;
+    left: var(--pad);
+    right: var(--pad);
+    max-width: none;
+    padding: 0;
+    gap: 12px;
+    justify-content: flex-start;
+  }
+  /* A phone has room for one thing above the planet, and the sunrise needs the sky to its upper right:
+     the phrase to try stays, without its heading; the lead sentence is said again by the section below. */
+  .hero-lead,
+  .phrase-kicker {
+    display: none;
+  }
+  .phrase {
+    padding: 13px 16px 14px;
+  }
+  .phrase-text {
+    margin-top: 0;
+  }
+  .phrase-actions {
+    margin-top: 12px;
+  }
+  .phrase-text {
+    font-size: 19px;
+    text-shadow: 0 1px 12px rgb(0 0 0 / 0.7);
+  }
+  .phrase-meaning {
+    font-size: 15px;
+    text-shadow: 0 1px 12px rgb(0 0 0 / 0.7);
+  }
+  .hero-main {
+    bottom: 22px;
+  }
+  .hero-eyebrow {
+    display: none;
+  }
+  .hero-title {
+    font-size: clamp(28px, 9.2vw, 44px);
+    text-shadow: 0 2px 18px rgb(0 0 0 / 0.55);
+  }
+  /* Japanese has no spaces to break at, so the headline is sized for its longest line to fit a phone. */
+  html[lang='ja'] .hero-title {
+    font-size: clamp(24px, 8.6vw, 44px);
+  }
+  .start {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    margin-top: 14px;
+  }
+  .start-cell {
+    min-width: 0;
+    padding: 9px 12px 10px;
+  }
+  /* Half a phone's width each: a size smaller, so a language's two names ("Spanish · Español") fit.
+     Not under 16px, or a phone zooms in when the menu is opened. */
+  .start-cell select {
+    font-size: 16px;
+  }
+  .start-cell:nth-child(2) {
+    border-right: 0;
+  }
+  .start-go {
+    grid-column: 1 / -1;
+    padding: 14px;
+    border-top: 1px solid rgb(255 255 255 / 0.16);
+  }
+  /* On a phone the outer feathers would fall outside the screen: keep the construction circles only. */
+  .pk-veil {
+    display: none;
+  }
+
+  /*
+   * The headlines below the hero. Their sizes above are written in canvas
+   * units, which come out far too large on the narrow canvas, so here each
+   * one follows the width of the screen instead: its longest unbreakable
+   * word, in any of the nine languages, fits between the margins.
+   */
+  .hello-word {
+    font-size: clamp(56px, 18vw, 150px);
+  }
+  .intro-copy {
+    font-size: clamp(24px, 7.4vw, 60px);
+  }
+  .stage-headline {
+    font-size: clamp(24px, 6.6vw, 56px);
+  }
+  .stage-play {
+    font-size: clamp(32px, 11vw, 90px);
+  }
+  .method-intro {
+    font-size: clamp(26px, 7.6vw, 60px);
+  }
+  .pillar-title {
+    font-size: clamp(34px, 12vw, 80px);
+  }
+  .closing-link {
+    font-size: clamp(42px, 15vw, 130px);
+  }
+  /* Japanese has no spaces, so this one-line invitation is sized to stay on one line. */
+  html[lang='ja'] .stage-play {
+    font-size: clamp(26px, 8.4vw, 90px);
+  }
+  /* The bottom-left corner (how far the page is scrolled, or the course) would lie on top of the text here. */
+  .chrome-bl {
+    display: none;
+  }
+  /* The safety net: a word still wider than the screen breaks, rather than being cut off at the edge. */
+  .split-word {
+    white-space: normal;
+  }
+  .split-word,
+  .hello-word,
+  .stage-play,
+  .pillar-title,
+  .closing-link {
+    overflow-wrap: anywhere;
+  }
+
+  .intro-hello {
+    padding-left: var(--pad);
+  }
+  .hello-play {
+    margin-left: 0;
+  }
+  .intro-body {
+    padding: 0 var(--pad);
+  }
+  .intro-sub {
+    margin-left: 0;
+    max-width: none;
+  }
+  .stage-statement {
+    padding: 36px var(--pad);
+    min-height: auto;
+  }
+  .stage-langs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .stage-lang-pill {
+    padding: 12px 13px;
+  }
+  .stage-bridge {
+    border-radius: 18px;
+    padding: 12px 16px;
+    gap: 10px 14px;
+  }
+  .stage-bridge-sep {
+    display: none;
+  }
+  .method-head,
+  .method-grid,
+  .gallery-grid,
+  .footer-grid {
+    padding-left: var(--pad);
+    padding-right: var(--pad);
+    grid-template-columns: 1fr;
+  }
+  .gallery-header {
+    padding-left: var(--pad);
+    padding-right: var(--pad);
+    margin-bottom: 28px;
+  }
+  .gallery-heading {
+    font-size: clamp(26px, 7.6vw, 42px);
+  }
+  .method-side {
+    justify-self: start;
+  }
+  /* The drawing changes with the step being read, so it has to stay in sight: it holds its place
+     under the top bar while the four steps pass beneath it, blurred and faded where they go under.
+     (A sticky box cannot leave its own grid row, hence the plain block.) */
+  .method-grid {
+    display: block;
+    margin-top: 0;
+  }
+  /* Its top edge fades in softly; once pinned, that edge sits just above the window.
+     It lets go one step early: a pinned box stops when its margin reaches the end of the list,
+     and this bottom margin is about as tall as the last step, so the drawing leaves just above
+     that step instead of riding over it. (The list takes the margin back, see below.) */
+  .method-diagram {
+    top: -40px;
+    z-index: 2;
+    margin: 0 calc(var(--pad) * -1) 230px;
+    padding: 98px 0 30px;
+    min-width: 0;
+    -webkit-backdrop-filter: blur(22px) brightness(0.5);
+    backdrop-filter: blur(22px) brightness(0.5);
+    -webkit-mask-image: linear-gradient(transparent, #000 40px, #000 calc(100% - 34px), transparent);
+    mask-image: linear-gradient(transparent, #000 40px, #000 calc(100% - 34px), transparent);
+  }
+  .pillar-svg {
+    width: auto;
+    height: min(31svh, 264px);
+  }
+  .method-list {
+    margin-top: -200px;
+    padding-left: 0;
+    gap: 56px;
+    min-width: 0;
+  }
+  .drawer-levels {
+    flex-direction: column;
+  }
+  .gallery-item,
+  .gallery-item:last-child,
+  .span-7,
+  .span-5,
+  .span-4 {
+    grid-column: 1 / -1;
+    padding: 0;
+    margin-top: 0;
+  }
+  .gallery-art,
+  .span-7 .gallery-art {
+    height: 170px;
+  }
+  .chrome-tl,
+  .chrome-tr {
+    padding: 7px 14px;
+  }
+  .chrome-tr {
+    gap: 10px;
+  }
+  .site-footer {
+    padding: 96px var(--pad);
+  }
+  .footer-info {
+    justify-items: start;
+    text-align: left;
+  }
+  .footer-quick {
+    justify-items: start;
+  }
+  /* One column: the farewell comes first, then the links. */
+  .footer-bye {
+    order: -1;
+    justify-items: start;
+    text-align: left;
+    margin-bottom: 12px;
+  }
+  .footer-bye-word {
+    font-size: clamp(38px, 12.4vw, 64px);
+    text-align: left;
+  }
+}
+
+/* On 320-380px phones a long native language name ("Français", "Português") would collide with the brand; the picker stays in the drawer. */
+@media (max-width: 380px) {
+  .chrome-lang {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-title .ch,
+  .hero-geom,
+  .hero-side,
+  .hero-eyebrow,
+  .hero-tag,
+  .start,
+  .pk-fan {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .hero-side > * {
+    animation: none !important;
+  }
+  .pk-spin-slow,
+  .pk-node-halo,
+  .pk-sat-glide,
+  .pk-sat-warm,
+  .dg-wave,
+  .stage-ring.is-dash {
+    animation: none !important;
+  }
+  .intro-copy .ch {
+    color: #fff !important;
+  }
+}

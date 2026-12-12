@@ -1,0 +1,41 @@
+[
+  { "id": "es-ser-estar", "learns": "es", "question": "What is the difference between ser and estar?", "expect": ["es-ser-estar"] },
+  { "id": "es-politely", "learns": "es", "question": "How do I address an older person politely?", "expect": ["es-tu-usted"] },
+  { "id": "es-question-mark", "learns": "es", "question": "Why is there an upside down question mark at the start?", "about": "¿Dónde está el baño?", "expect": ["es-question-marks"] },
+  { "id": "es-german-por-para", "learns": "es", "question": "Wann benutze ich por und wann para?", "expect": ["es-por-para"] },
+  { "id": "es-nothing", "learns": "es", "question": "What time do shops usually open in Madrid?", "expect": [] },
+
+  { "id": "fr-tu-vous", "learns": "fr", "question": "When do I use tu and when vous?", "expect": ["fr-tu-vous"] },
+  { "id": "fr-negative", "learns": "fr", "question": "How do I make a sentence negative?", "expect": ["fr-ne-pas"] },
+  { "id": "fr-silent-s", "learns": "fr", "question": "Why don't you pronounce the s at the end of vous?", "expect": ["fr-silent-letters"] },
+  { "id": "fr-hinglish-questions", "learns": "fr", "question": "French mein sawal kaise poochte hain?", "expect": ["fr-est-ce-que"] },
+
+  { "id": "de-der-die-das", "learns": "de", "question": "Is it der, die or das Mädchen?", "expect": ["de-der-die-das"] },
+  { "id": "de-verb-second", "learns": "de", "question": "Why does the verb come second in the sentence?", "expect": ["de-verb-second"] },
+  { "id": "de-keyboard", "learns": "de", "question": "How do I type ü and ß on an English keyboard?", "expect": ["de-umlauts"] },
+  { "id": "de-einen", "learns": "de", "question": "Why einen and not ein?", "about": "Einen Kaffee mit Milch, bitte.", "expect": ["de-accusative"] },
+
+  { "id": "it-lo-il", "learns": "it", "question": "When is it lo instead of il?", "expect": ["it-il-lo-la"] },
+  { "id": "it-gh-ch", "learns": "it", "question": "How do I pronounce gh and ch?", "expect": ["it-c-g"] },
+  { "id": "it-no-io", "learns": "it", "question": "Why is there no io in this sentence?", "about": "Parlo italiano.", "expect": ["it-subject-pronoun"] },
+  { "id": "it-nothing", "learns": "it", "question": "Which city is best for a weekend trip?", "expect": [] },
+
+  { "id": "pt-obrigado", "learns": "pt", "question": "Do I say obrigado or obrigada?", "expect": ["pt-obrigado"] },
+  { "id": "pt-tu-voce", "learns": "pt", "question": "What is the difference between tu and você?", "expect": ["pt-voce-tu"] },
+  { "id": "pt-ao", "learns": "pt", "question": "How is ão pronounced?", "expect": ["pt-nasal"] },
+
+  { "id": "hi-aap-tum", "learns": "hi", "question": "When do I say आप and when तुम?", "expect": ["hi-aap-tum-tu"] },
+  { "id": "hi-nahin", "learns": "hi", "question": "Where does नहीं go in the sentence?", "expect": ["hi-nahin"] },
+  { "id": "hi-karti", "learns": "hi", "question": "Why does a woman say karti and a man karta?", "expect": ["hi-verb-gender"] },
+  { "id": "hi-nothing", "learns": "hi", "question": "What is the best month to visit Jaipur?", "expect": [] },
+
+  { "id": "ja-wa-phrase", "learns": "ja", "question": "Why is は used in this sentence?", "about": "駅はどこですか？", "expect": ["ja-wa-ga"] },
+  { "id": "ja-wa-ga-romaji", "learns": "ja", "question": "What is the difference between wa and ga?", "expect": ["ja-wa-ga"] },
+  { "id": "ja-scripts", "learns": "ja", "question": "Do I need to learn kanji or is hiragana enough?", "expect": ["ja-scripts"] },
+  { "id": "ja-watashi", "learns": "ja", "question": "Can I leave out watashi?", "expect": ["ja-drop-subject"] },
+
+  { "id": "en-hindi-do-does", "learns": "en", "question": "do और does में क्या फ़र्क है?", "expect": ["en-do-does"] },
+  { "id": "en-hindi-polite", "learns": "en", "question": "अंग्रेज़ी में विनम्रता से कुछ कैसे माँगें?", "expect": ["en-could-would"] },
+  { "id": "en-hinglish-present", "learns": "en", "question": "present continuous kab use karte hain?", "expect": ["en-present"] },
+  { "id": "en-nothing", "learns": "en", "question": "What does the word although mean?", "expect": [] }
+]

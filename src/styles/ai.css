@@ -1,0 +1,1297 @@
+/*
+ * Everything that belongs to the AI tutor, on whatever page it appears: its mark and its
+ * status light, the window where a model is connected, the sheet where it answers questions,
+ * and the places on each page from which it can be asked (Learn, Practice, Review, Explore, Home).
+ */
+
+/* ==================== THE MARK AND THE STATUS LIGHT ==================== */
+
+.spark {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  fill: currentColor;
+  vertical-align: -0.12em;
+}
+
+/* Amber while no model is connected, green once one is. */
+.ai-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: #f2b872;
+  box-shadow: 0 0 0 3px rgb(242 184 114 / 0.16);
+}
+.ai-dot.is-live {
+  background: #7ff0c2;
+  box-shadow: 0 0 0 3px rgb(127 240 194 / 0.16), 0 0 10px rgb(127 240 194 / 0.6);
+}
+
+/* "Connected · model  Change" / "AI is not connected  Connect AI": a line of text that opens the connect window. */
+.ai-state {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 9px;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  text-align: left;
+  color: var(--soft);
+  transition: color 0.2s ease;
+}
+.ai-state u {
+  color: var(--ice);
+  text-decoration-color: rgb(161 224 231 / 0.5);
+  text-underline-offset: 4px;
+}
+.ai-state:hover {
+  color: #fff;
+}
+
+/* A small button that hands something to the tutor. */
+.ghost-btn.is-ai {
+  color: var(--ice);
+  border-color: rgb(161 224 231 / 0.34);
+}
+.ghost-btn.is-ai:hover:not(:disabled) {
+  color: #fff;
+}
+
+/* ==================== IN THE FRAME ==================== */
+
+.chrome-ai {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+}
+.chrome-ai .spark {
+  font-size: 0.92em;
+}
+
+.drawer-link-ai {
+  align-items: center;
+}
+.drawer-link-ai .spark {
+  font-size: 0.5em;
+  color: var(--ice);
+}
+
+.drawer-ai {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: 0.04em;
+  text-align: left;
+  color: var(--soft);
+  transition: color 0.2s ease;
+}
+.drawer-ai u {
+  color: var(--ice);
+  text-underline-offset: 4px;
+}
+.drawer-ai:hover {
+  color: #fff;
+}
+
+/* On the light footer of the home page */
+.footer-ai {
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgb(13 19 34 / 0.3);
+  text-underline-offset: 4px;
+  transition: opacity 0.25s;
+}
+.footer-ai:hover {
+  opacity: 0.5;
+}
+
+@media (max-width: 640px) {
+  .chrome-ai-text {
+    display: none;
+  }
+}
+
+/* ==================== WINDOWS LAID OVER A PAGE ==================== */
+
+.assist-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 84;
+  font-size: 15px;
+  color: #fff;
+}
+.assist-layer.is-connect {
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.assist-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 4 14 / 0.56);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: assist-fade 0.3s ease both;
+}
+.assist-layer .label {
+  white-space: normal;
+  font-size: 12px;
+}
+
+.assist-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg-pill);
+  box-shadow: var(--glass-inset);
+  font-size: 20px;
+  line-height: 1;
+  color: var(--soft);
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+.assist-close:hover {
+  color: #fff;
+  border-color: var(--glass-border-hi);
+}
+
+@keyframes assist-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes assist-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+}
+@keyframes assist-slide {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+@keyframes spark-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+/* Fields in both windows */
+.connect input[type='text'],
+.connect input[type='password'],
+.tutor-form input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--glass-border);
+  background: rgb(4 10 26 / 0.62);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
+  font-size: 15px;
+  color: #fff;
+  transition: border-color 0.2s ease;
+}
+.connect input::placeholder,
+.tutor-form input::placeholder {
+  color: var(--faint);
+}
+.connect input:focus,
+.tutor-form input:focus {
+  outline: none;
+  border-color: var(--glass-border-hi);
+}
+
+/* ---------- Connect a model ---------- */
+
+.connect {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: calc(100svh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 26px 30px 28px;
+  border-radius: 24px;
+  border: 1px solid var(--glass-border);
+  background: linear-gradient(160deg, rgb(26 42 78 / 0.9) 0%, rgb(9 15 32 / 0.95) 52%, rgb(5 8 18 / 0.97) 100%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: var(--glass-inset), 0 40px 100px rgb(0 4 18 / 0.7);
+  animation: assist-rise 0.4s var(--out) both;
+}
+.connect-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.connect-kicker,
+.tutor-kicker,
+.ai-kicker,
+.recap-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ice);
+}
+.connect-title {
+  margin-top: 14px;
+  font-size: clamp(26px, 3.2vw, 34px);
+  line-height: 1.16;
+  letter-spacing: -0.01em;
+}
+.connect-body {
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 1.62;
+  color: var(--soft);
+}
+.connect-form {
+  margin-top: 22px;
+  display: grid;
+  gap: 18px;
+}
+.connect-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.connect-field .label,
+.connect-field legend {
+  padding: 0;
+  color: var(--faint);
+}
+.connect-field legend {
+  margin-bottom: 8px;
+}
+.connect-field-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.connect-link {
+  font-size: 13px;
+  color: var(--ice);
+  text-decoration: underline;
+  text-decoration-color: rgb(161 224 231 / 0.4);
+  text-underline-offset: 4px;
+}
+.connect-link:hover {
+  color: #fff;
+}
+.connect-providers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.connect-provider {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--hair);
+  background: rgb(255 255 255 / 0.03);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.connect-provider input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.connect-provider strong {
+  font-size: 15px;
+  font-weight: 400;
+}
+.connect-provider span {
+  font-size: 12px;
+  color: var(--faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.connect-provider:hover {
+  border-color: var(--line);
+}
+.connect-provider.is-on {
+  border-color: var(--glass-border-hi);
+  background: linear-gradient(150deg, rgb(186 238 255 / 0.16), rgb(255 255 255 / 0.04));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3);
+}
+.connect-provider:focus-within {
+  outline: 1px solid var(--ink);
+  outline-offset: 3px;
+}
+.connect-key-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.connect-hint,
+.connect-note {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--faint);
+}
+.connect-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.connect-result:empty {
+  display: none;
+}
+.connect-result .inline-error {
+  margin-top: 0;
+  border-radius: 12px;
+}
+.connect-ok {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: #b8f7dc;
+}
+.connect-note {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hair);
+}
+.connect-note + .connect-note {
+  margin-top: 8px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* ---------- The tutor ---------- */
+
+.tutor {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(480px, 100vw);
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(165deg, rgb(24 38 70 / 0.88) 0%, rgb(8 14 30 / 0.94) 48%, rgb(4 7 16 / 0.97) 100%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  border-left: 1px solid rgb(255 255 255 / 0.22);
+  box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.3), -24px 0 64px rgb(0 4 18 / 0.6);
+  animation: assist-slide 0.5s var(--out) both;
+}
+.tutor-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 22px 24px 0;
+}
+.tutor-title {
+  margin-top: 10px;
+  font-size: 28px;
+  line-height: 1.16;
+  letter-spacing: -0.01em;
+}
+.tutor-status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 16px 24px 0;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--hair);
+  background: rgb(255 255 255 / 0.03);
+  font-size: 13px;
+  text-align: left;
+  color: var(--soft);
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+.tutor-status-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tutor-status-act {
+  color: var(--ice);
+}
+.tutor-status:hover {
+  color: #fff;
+  border-color: var(--line);
+}
+
+.tutor-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px 24px 22px;
+}
+.tutor-about {
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--hair);
+  border-left: 2px solid var(--ice);
+  background: rgb(161 224 231 / 0.05);
+}
+.tutor-about .label {
+  color: var(--faint);
+}
+.tutor-about-text {
+  margin-top: 6px;
+  font-size: 19px;
+  line-height: 1.35;
+}
+.tutor-about-meaning {
+  margin-top: 3px;
+  font-size: 14px;
+  color: var(--soft);
+}
+.tutor-empty p {
+  font-size: 15px;
+  line-height: 1.62;
+  color: var(--soft);
+}
+.tutor-suggest {
+  margin-top: 14px;
+  display: grid;
+  gap: 8px;
+}
+.tutor-chip {
+  padding: 11px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--hair);
+  background: rgb(255 255 255 / 0.03);
+  font-size: 14.5px;
+  line-height: 1.4;
+  text-align: left;
+  color: rgb(255 255 255 / 0.86);
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+.tutor-chip:hover {
+  border-color: var(--glass-border-hi);
+  background: rgb(161 224 231 / 0.08);
+  color: #fff;
+}
+
+.tutor-turn {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* The question, on the learner's side */
+.tutor-q {
+  align-self: flex-end;
+  max-width: 88%;
+  padding: 10px 14px;
+  border-radius: 16px 16px 4px 16px;
+  background: rgb(255 255 255 / 0.1);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.tutor-a {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.tutor-answer {
+  font-size: 15.5px;
+  line-height: 1.66;
+  color: rgb(255 255 255 / 0.9);
+}
+.tutor-examples {
+  width: 100%;
+  display: grid;
+  gap: 8px;
+  margin-top: 2px;
+}
+.tutor-example {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--hair);
+  background: rgb(4 10 26 / 0.5);
+}
+.tutor-example > div:first-child {
+  min-width: 0;
+}
+.tutor-example-text {
+  font-size: 17px;
+  line-height: 1.35;
+  color: #fff;
+}
+.tutor-example-meaning {
+  margin-top: 3px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--soft);
+}
+.tutor-example-actions {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+.tutor-tip {
+  padding: 2px 0 2px 12px;
+  border-left: 2px solid var(--ice);
+  font-size: 14px;
+  line-height: 1.58;
+  color: var(--soft);
+}
+/* Which course notes an answer rests on: a caption, then one chip per note, named by its own terms. */
+.tutor-sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--faint);
+}
+.tutor-source {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgb(161 224 231 / 0.3);
+  background: rgb(161 224 231 / 0.06);
+  font-size: 13px;
+  color: var(--ice);
+}
+.tutor-a .inline-error {
+  margin-top: 0;
+  border-radius: 12px;
+}
+.tutor-thinking {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--ice);
+}
+.tutor-thinking .spark {
+  animation: spark-pulse 1.2s ease-in-out infinite;
+}
+
+.tutor-form {
+  display: flex;
+  gap: 8px;
+  padding: 14px 24px 20px;
+  border-top: 1px solid var(--hair);
+  background: rgb(3 6 14 / 0.4);
+}
+.tutor-form .primary-btn {
+  flex: none;
+  padding-inline: 18px;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .connect {
+    padding: 22px 20px 24px;
+    border-radius: 20px;
+  }
+  .tutor-head {
+    padding: 18px 18px 0;
+  }
+  .tutor-status {
+    margin: 14px 18px 0;
+  }
+  .tutor-scroll {
+    padding: 18px 18px 20px;
+  }
+  .tutor-form {
+    padding: 12px 18px 16px;
+  }
+  .tutor-example {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assist-backdrop,
+  .connect,
+  .tutor,
+  .tutor-thinking .spark {
+    animation: none;
+  }
+}
+
+/* ==================== LEARN ==================== */
+
+/* The course: who you learn as, what you learn, and the voice that reads it. One quiet bar. */
+.course-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px 18px;
+  flex-wrap: wrap;
+  padding: 16px 20px 18px;
+  margin-bottom: 28px;
+  overflow: visible;
+}
+.course-pick {
+  flex: 0 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+.course-bar .label {
+  color: var(--faint);
+}
+.course-bar select {
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  padding: 9px 12px;
+  font-size: 15px;
+  color: #fff;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+.course-bar select option {
+  background: #090b10;
+  color: #fff;
+}
+.course-arrow {
+  padding-bottom: 9px;
+  font-size: 18px;
+  color: var(--faint);
+}
+.course-voice {
+  flex: 0 1 auto;
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  padding-left: 20px;
+  border-left: 1px solid var(--hair);
+}
+.course-voice .voice-row {
+  flex-wrap: wrap;
+}
+.course-voice .voice-row select {
+  flex: 0 1 200px;
+  width: auto;
+}
+.course-bar .ghost-btn {
+  min-height: 39px;
+}
+
+/* What to do now: the next lesson beside the lesson the AI writes for you */
+.learn-now {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  gap: 24px;
+  margin-bottom: 44px;
+}
+.next-card {
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.35s var(--out), transform 0.45s var(--out), box-shadow 0.35s var(--out);
+}
+.next-card:hover {
+  transform: translateY(-3px);
+}
+.next-media {
+  position: relative;
+  height: 196px;
+  overflow: hidden;
+  background: #04060c;
+  border-bottom: 1px solid var(--hair);
+}
+.next-media .scene-plate {
+  aspect-ratio: auto;
+}
+.next-card:hover .plate-canvas {
+  transform: scale(1.045);
+}
+.next-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 22px 24px 24px;
+}
+.next-kicker {
+  color: var(--ice);
+}
+.next-title {
+  font-size: 28px;
+  line-height: 1.2;
+}
+.next-blurb {
+  flex: 1;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--soft);
+}
+.next-go {
+  margin-top: 10px;
+}
+
+.ai-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 26px 28px 22px;
+}
+/* A little of the tutor's own light in the corner, so this pane reads as the AI's. */
+.ai-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 70% at 100% 0%, rgb(120 196 255 / 0.16) 0%, transparent 62%),
+    radial-gradient(46% 60% at 0% 100%, rgb(150 132 255 / 0.1) 0%, transparent 66%);
+}
+.ai-card > * {
+  position: relative;
+}
+.ai-title {
+  margin-top: 12px;
+  font-size: clamp(24px, 2.7vw, 31px);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.ai-body {
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.62;
+  color: var(--soft);
+}
+.ai-card .custom-form {
+  margin-top: 18px;
+}
+.ai-examples {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ai-example {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--hair);
+  background: rgb(255 255 255 / 0.03);
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: left;
+  color: var(--soft);
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+.ai-example:hover:not(:disabled) {
+  border-color: var(--glass-border-hi);
+  background: rgb(161 224 231 / 0.08);
+  color: #fff;
+}
+.ai-card .inline-error {
+  border-radius: 12px;
+}
+.ai-card .custom-foot {
+  margin-top: auto;
+  padding-top: 18px;
+}
+
+/* A real sample of the language, under the drawing on a Beginner card */
+.scene-sample {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  max-width: calc(100% - 24px);
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  background: rgb(0 0 0 / 0.58);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  font-size: 14px;
+  line-height: 1.4;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ask-strip {
+  margin-top: 40px;
+  padding: 18px 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px 20px;
+  flex-wrap: wrap;
+}
+.ask-strip p {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--soft);
+}
+.ask-strip .spark {
+  margin-right: 6px;
+  color: var(--ice);
+}
+
+@media (max-width: 900px) {
+  .learn-now {
+    grid-template-columns: 1fr;
+  }
+  .course-pick {
+    flex: 1 1 180px;
+  }
+  .course-voice {
+    flex: 1 1 100%;
+    margin-left: 0;
+    padding-left: 0;
+    padding-top: 14px;
+    border-left: 0;
+    border-top: 1px solid var(--hair);
+  }
+}
+@media (max-width: 720px) {
+  .course-arrow {
+    display: none;
+  }
+  .ai-card {
+    padding: 22px 20px 20px;
+  }
+  .next-media {
+    height: 168px;
+  }
+}
+
+/* ==================== A LESSON (Practice and the first lessons) ==================== */
+
+/* The lesson's own drawing beside its title. It comes alive while something is being said. */
+.prac-badge {
+  position: relative;
+  width: 104px;
+  height: 78px;
+  flex: none;
+  border-radius: 18px;
+  border: 1px solid var(--glass-border);
+  background:
+    radial-gradient(90% 90% at 78% 12%, rgb(78 150 236 / 0.3) 0%, transparent 62%),
+    linear-gradient(160deg, #0a1730 0%, #050a16 100%);
+  box-shadow: var(--glass-inset), 0 12px 30px rgb(0 4 18 / 0.4);
+  overflow: hidden;
+  transition: border-color 0.4s ease, box-shadow 0.4s ease;
+}
+.prac-badge .scene-pic {
+  height: 84%;
+  max-width: 92%;
+  color: var(--ice);
+  --pic: var(--ice);
+  stroke-width: 3;
+}
+.prac-badge.is-speaking {
+  border-color: var(--glass-border-hi);
+  box-shadow: var(--glass-inset), 0 0 34px rgb(110 214 255 / 0.36);
+}
+
+.demo-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 18px;
+  flex-wrap: wrap;
+  border-radius: 14px;
+}
+.demo-banner p {
+  flex: 1 1 320px;
+}
+
+.fix-actions {
+  display: inline-flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* The coach's notes after a role-play */
+.recap {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px 26px 26px;
+  border-color: rgb(161 224 231 / 0.4);
+}
+.recap-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.recap-score {
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid rgb(161 224 231 / 0.4);
+  background: rgb(161 224 231 / 0.08);
+  font-size: 13px;
+  color: var(--ice);
+}
+.recap-summary {
+  font-size: 18px;
+  line-height: 1.55;
+  color: #fff;
+  max-width: 62ch;
+}
+.recap-block {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.recap-block > .label {
+  color: var(--faint);
+}
+.recap-strengths {
+  display: grid;
+  gap: 6px;
+}
+.recap-strengths li {
+  position: relative;
+  padding-left: 22px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: rgb(255 255 255 / 0.88);
+}
+.recap-strengths li::before {
+  content: '✓';
+  position: absolute;
+  left: 0;
+  color: #7ff0c2;
+}
+.recap-fixes {
+  display: grid;
+  gap: 10px;
+}
+.recap-fix {
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--hair);
+  border-left: 2px solid var(--warn);
+  background: rgb(255 180 162 / 0.045);
+}
+.recap-said {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--faint);
+  text-decoration: line-through;
+  text-decoration-color: rgb(255 180 162 / 0.5);
+}
+.recap-better {
+  margin-top: 3px;
+  font-size: 17px;
+  line-height: 1.4;
+  color: #fff;
+}
+.recap-why {
+  margin-top: 5px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--soft);
+}
+.recap-next {
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--hair);
+  background: rgb(161 224 231 / 0.05);
+}
+.recap-next .recap-better {
+  margin-top: 0;
+}
+.recap-actions {
+  margin-top: 6px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.recap-connect {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 18px;
+  flex-wrap: wrap;
+  padding-top: 16px;
+  border-top: 1px solid var(--hair);
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--soft);
+}
+.recap-connect p {
+  flex: 1 1 320px;
+}
+
+@media (max-width: 720px) {
+  .prac-badge {
+    width: 76px;
+    height: 58px;
+    border-radius: 14px;
+  }
+  .recap {
+    padding: 20px;
+  }
+}
+
+/* ==================== HOME: SAY ANYTHING ==================== */
+
+.phrase-kicker .spark {
+  margin-right: 2px;
+}
+/* What the learner asked the tutor to say, under the tutor's name: one line, as it was typed. */
+.phrase-asked {
+  margin-top: 6px;
+  font-size: max(13px, calc(var(--u) * 15));
+  line-height: 1.45;
+  color: var(--soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.phrase-asked + .phrase-text {
+  margin-top: 8px;
+}
+.phrase-note {
+  margin-top: 8px;
+  padding-left: 11px;
+  border-left: 2px solid var(--ice);
+  font-size: max(13px, calc(var(--u) * 15));
+  line-height: 1.5;
+  color: var(--soft);
+}
+@media (max-width: 640px) {
+  /* A phone shows the phrase without its heading, but an answer still says what it answers. */
+  .phrase-asked {
+    margin-top: 0;
+    font-size: 13px;
+  }
+}
+.phrase-say {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hair);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.phrase-say > .spark {
+  font-size: 15px;
+  color: var(--ice);
+}
+.phrase-say input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 0;
+  border: 0;
+  background: transparent;
+  font-size: max(14px, calc(var(--u) * 16));
+  color: #fff;
+}
+.phrase-say input::placeholder {
+  color: var(--soft);
+}
+.phrase-say input:focus {
+  outline: none;
+}
+.phrase-say:focus-within {
+  border-top-color: var(--glass-border-hi);
+}
+.phrase-say-go {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg-pill);
+  box-shadow: var(--glass-inset);
+  font-size: 15px;
+  color: #fff;
+  transition: border-color 0.2s ease, background 0.2s ease, opacity 0.2s ease;
+}
+.phrase-say-go:hover:not(:disabled) {
+  border-color: var(--glass-border-hi);
+  background: rgb(160 228 255 / 0.16);
+}
+.phrase-say-go:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.phrase-error {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--warn);
+}
+@media (max-width: 640px) {
+  /* Keep text inputs at least 16px on phones so iOS Safari never auto-zooms on focus. */
+  .phrase-say {
+    gap: 8px;
+  }
+  .phrase-say input,
+  .connect input[type='text'],
+  .connect input[type='password'],
+  .tutor-form input {
+    font-size: 16px;
+  }
+  .phrase-say input {
+    text-overflow: ellipsis;
+  }
+}
+
+/* ==================== EXPLORE: ASK ABOUT THE LANGUAGE ==================== */
+
+.explore-foot {
+  display: flex;
+  gap: 8px;
+}
+.explore-foot .explore-go {
+  flex: 1;
+  min-width: 0;
+}
+.explore-ask {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  flex: none;
+  border-radius: 14px;
+  border: 1px solid rgb(161 224 231 / 0.34);
+  background: var(--glass-bg-pill);
+  box-shadow: var(--glass-inset);
+  font-size: 15px;
+  color: var(--ice);
+  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+}
+.explore-ask:hover {
+  border-color: var(--glass-border-hi);
+  background: rgb(160 228 255 / 0.14);
+  color: #fff;
+}
+
+/* ==================== AGENT MODE & AI TELEMETRY ==================== */
+
+.tutor-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tutor-bar .tutor-status {
+  flex: 1;
+  min-width: 0;
+}
+.tutor-agent-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--hair);
+  background: rgb(255 255 255 / 0.04);
+  color: var(--soft);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+.tutor-agent-pill.is-on {
+  border-color: var(--glass-border-hi);
+  background: rgb(161 224 231 / 0.16);
+  color: var(--ice);
+}
+.tutor-agent-meta {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--soft);
+}
+.tutor-tool-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgb(161 224 231 / 0.3);
+  background: rgb(161 224 231 / 0.08);
+  color: var(--ice);
+}
+.tutor-action-link {
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border-hi);
+  color: #fff;
+}
+.tutor-trace-stat {
+  margin-left: auto;
+  color: var(--faint);
+}
+
+.trace-panel {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hair);
+}
+.trace-toggle {
+  font-size: 12px;
+}
+.trace-body {
+  margin-top: 10px;
+  display: grid;
+  gap: 8px;
+}
+.trace-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--ice);
+}
+.trace-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.trace-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--soft);
+}
+.trace-tag {
+  color: var(--ice);
+}

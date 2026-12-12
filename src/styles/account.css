@@ -1,0 +1,765 @@
+/*
+ * The account: the page where you sign in or create one, the account page itself, and the page
+ * that says what is stored.
+ *
+ * The sign-in page borrows the sunrise of the home page as a quiet horizon along its lower edge:
+ * the limb of a planet, its thin atmosphere, and the sun about to come over it. Everything above
+ * the horizon is the plain ground of the other pages, and the form is a pane of glass like theirs.
+ */
+
+/* ==================== IN THE FRAME ==================== */
+
+.chrome-acct {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+}
+.chrome-acct svg {
+  width: 1.2em;
+  height: 1.2em;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+/* Signed in: the first letter of the name in a ring. The ring is taller than the label, and must not make the bar taller. */
+.chrome-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 1.95em;
+  height: 1.95em;
+  margin: -0.5em 0;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  background: rgb(161 224 231 / 0.12);
+  font-size: 0.95em;
+  letter-spacing: 0;
+  line-height: 1;
+}
+/* The session ended by itself: a point of amber until someone signs in again. */
+.chrome-acct.has-notice::after,
+.drawer-link.has-notice > span::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f2b872;
+  box-shadow: 0 0 0 3px rgb(242 184 114 / 0.16);
+}
+.drawer-link.has-notice > span::after {
+  margin-left: 0.4em;
+  vertical-align: middle;
+}
+/* Between a phone and a wide window the bar has room for the mark but not for the words beside it. */
+@media (max-width: 1180px) {
+  .chrome-acct-text {
+    display: none;
+  }
+}
+/* On phones the bar holds only the brand, AI button, language, and Menu; Account stays in the drawer. */
+@media (max-width: 640px) {
+  .chrome-acct {
+    display: none;
+  }
+}
+
+/* ==================== THE SIGN-IN PAGE ==================== */
+
+.page-auth {
+  --rise: clamp(84px, 15svh, 150px); /* how far the horizon stands above the foot of the page */
+  --planet: 220vw; /* its width: one shape at every window size */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  padding-bottom: 200px;
+}
+
+.auth-sky {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  animation: auth-fade 1.4s ease both;
+}
+/* A few stars, thinning out towards the horizon. */
+.auth-sky::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1.4px 1.4px at 6% 14%, rgb(255 255 255 / 0.6) 50%, transparent 52%),
+    radial-gradient(1px 1px at 13% 38%, rgb(255 255 255 / 0.42) 50%, transparent 52%),
+    radial-gradient(1.2px 1.2px at 19% 9%, rgb(200 232 255 / 0.55) 50%, transparent 52%),
+    radial-gradient(1px 1px at 24% 57%, rgb(255 255 255 / 0.34) 50%, transparent 52%),
+    radial-gradient(1.6px 1.6px at 31% 24%, rgb(255 255 255 / 0.5) 50%, transparent 52%),
+    radial-gradient(1px 1px at 37% 6%, rgb(255 255 255 / 0.4) 50%, transparent 52%),
+    radial-gradient(1px 1px at 43% 44%, rgb(200 232 255 / 0.36) 50%, transparent 52%),
+    radial-gradient(1.3px 1.3px at 49% 17%, rgb(255 255 255 / 0.5) 50%, transparent 52%),
+    radial-gradient(1px 1px at 55% 62%, rgb(255 255 255 / 0.3) 50%, transparent 52%),
+    radial-gradient(1.5px 1.5px at 61% 11%, rgb(255 244 224 / 0.6) 50%, transparent 52%),
+    radial-gradient(1px 1px at 66% 35%, rgb(255 255 255 / 0.4) 50%, transparent 52%),
+    radial-gradient(1.1px 1.1px at 72% 52%, rgb(200 232 255 / 0.36) 50%, transparent 52%),
+    radial-gradient(1.4px 1.4px at 78% 21%, rgb(255 255 255 / 0.52) 50%, transparent 52%),
+    radial-gradient(1px 1px at 84% 43%, rgb(255 255 255 / 0.38) 50%, transparent 52%),
+    radial-gradient(1.2px 1.2px at 89% 8%, rgb(255 255 255 / 0.5) 50%, transparent 52%),
+    radial-gradient(1px 1px at 94% 30%, rgb(200 232 255 / 0.44) 50%, transparent 52%),
+    radial-gradient(1px 1px at 97% 58%, rgb(255 255 255 / 0.3) 50%, transparent 52%),
+    radial-gradient(1px 1px at 3% 66%, rgb(255 255 255 / 0.28) 50%, transparent 52%);
+  -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 86%);
+  mask-image: linear-gradient(180deg, #000 30%, transparent 86%);
+}
+
+/* The sun stands behind the planet, a little below its edge, so only its upper light comes over. */
+.auth-sun {
+  position: absolute;
+  left: calc(50% - 26vw);
+  top: calc(100% - var(--rise) + 3.6vw);
+  width: clamp(300px, 46vw, 720px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    #fff 0%,
+    rgb(255 246 228 / 0.96) 4%,
+    rgb(255 214 150 / 0.6) 12%,
+    rgb(255 160 84 / 0.25) 30%,
+    rgb(255 120 60 / 0.09) 52%,
+    transparent 72%
+  );
+  animation: auth-breathe 9s ease-in-out infinite alternate;
+}
+
+/* The planet: dark, with the blue of its air along the edge, inside and out. */
+.auth-planet {
+  position: absolute;
+  left: 50%;
+  top: calc(100% - var(--rise));
+  width: var(--planet);
+  height: var(--planet);
+  margin-left: calc(var(--planet) / -2);
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, transparent calc(100% - 130px), rgb(64 120 255 / 0.07) calc(100% - 48px), rgb(120 180 255 / 0.16) calc(100% - 9px), rgb(190 228 255 / 0.42) 100%),
+    #04060b;
+  box-shadow:
+    0 0 0 1px rgb(176 220 255 / 0.34),
+    0 -4px 18px rgb(120 185 255 / 0.42),
+    0 -18px 64px rgb(58 118 255 / 0.26),
+    0 -48px 150px rgb(44 86 230 / 0.16);
+}
+/* Where the sun is about to rise the edge turns from blue to warm white. The arc is cut out of the ring by a mask. */
+.auth-planet::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: rgb(255 236 204 / 0.95);
+  -webkit-mask-image: conic-gradient(from -27.4deg, transparent 0deg, #000 13.7deg, transparent 27.4deg);
+  mask-image: conic-gradient(from -27.4deg, transparent 0deg, #000 13.7deg, transparent 27.4deg);
+}
+
+/* Light spilling over the edge, in front of the planet. */
+.auth-flare {
+  position: absolute;
+  left: calc(50% - 26vw);
+  top: calc(100% - var(--rise) + 3.07vw);
+  width: clamp(130px, 17vw, 280px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 246 230 / 0.9) 0%, rgb(255 204 136 / 0.42) 20%, rgb(255 150 80 / 0.13) 48%, transparent 70%);
+}
+.auth-flare::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(170px, 22vw, 380px);
+  height: 2px;
+  translate: -50% -50%;
+  rotate: -13.7deg;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent 0%, rgb(255 226 186 / 0.5) 34%, #fff 50%, rgb(255 226 186 / 0.5) 66%, transparent 100%);
+  filter: blur(0.6px);
+}
+
+@keyframes auth-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes auth-breathe {
+  from {
+    opacity: 0.86;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.auth-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+  gap: clamp(40px, 6vw, 104px);
+  align-items: center;
+}
+.auth-shell.is-code {
+  grid-template-columns: minmax(0, 520px);
+  justify-content: center;
+}
+
+.auth-intro {
+  position: relative;
+  animation: assist-rise 0.6s var(--out) both;
+}
+.auth-intro .label {
+  color: var(--faint);
+}
+/* "Hello" in the language being learned, drawn large and faint behind the words. */
+.auth-hello {
+  position: absolute;
+  left: -0.05em;
+  bottom: calc(100% - 0.2em);
+  z-index: -1;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(110px, 15vw, 236px);
+  line-height: 1;
+  white-space: nowrap;
+  color: rgb(255 255 255 / 0.028);
+  -webkit-text-stroke: 1px rgb(214 240 255 / 0.085);
+  pointer-events: none;
+  user-select: none;
+}
+.auth-intro .page-title {
+  text-wrap: balance;
+}
+.auth-intro .page-sub {
+  max-width: 46ch;
+}
+.auth-points {
+  margin-top: 34px;
+  display: grid;
+  gap: 14px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--soft);
+}
+.auth-points li {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+.auth-points li::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  translate: 0 -1px;
+  border-radius: 50%;
+  background: var(--ice);
+  box-shadow: 0 0 0 4px rgb(161 224 231 / 0.14), 0 0 14px rgb(161 224 231 / 0.55);
+}
+
+/* ---------- The pane with the form ---------- */
+
+.auth-card {
+  position: relative;
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  padding: 26px 28px 24px;
+  border-radius: 24px;
+  border: 1px solid var(--glass-border);
+  background: linear-gradient(160deg, rgb(26 42 78 / 0.8) 0%, rgb(9 15 32 / 0.9) 52%, rgb(5 8 18 / 0.94) 100%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: var(--glass-inset), 0 40px 100px rgb(0 4 18 / 0.6);
+  font-size: 15px;
+  animation: assist-rise 0.6s 0.08s var(--out) both;
+}
+.auth-card .label {
+  font-size: 12px;
+  color: var(--faint);
+}
+.auth-card-title {
+  font-size: clamp(26px, 3.2vw, 34px);
+  line-height: 1.16;
+  letter-spacing: -0.01em;
+  outline: none;
+}
+.auth-card-body {
+  font-size: 15px;
+  line-height: 1.62;
+  color: var(--soft);
+}
+
+/* Sign in | Create account */
+.auth-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  border: 1px solid var(--hair);
+  background: rgb(255 255 255 / 0.03);
+}
+.auth-tab {
+  display: grid;
+  place-items: center;
+  min-height: 42px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  font-size: 14px;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--soft);
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+.auth-tab:hover {
+  color: #fff;
+}
+.auth-tab.is-on {
+  color: #fff;
+  border-color: var(--glass-border-hi);
+  background: linear-gradient(150deg, rgb(186 238 255 / 0.16), rgb(255 255 255 / 0.04));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3);
+}
+
+.auth-form {
+  display: grid;
+  gap: 16px;
+}
+.auth-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.auth-field-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.auth-aside {
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.auth-input {
+  width: 100%;
+  min-width: 0;
+  padding: 13px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--glass-border);
+  background: rgb(4 10 26 / 0.62);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
+  /* Sixteen pixels: a phone zooms into a field whose text is smaller. */
+  font-size: 16px;
+  line-height: 1.3;
+  color: #fff;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.auth-input::placeholder {
+  color: var(--faint);
+}
+.auth-input:hover:not(:disabled) {
+  border-color: rgb(255 255 255 / 0.36);
+}
+.auth-input:focus {
+  outline: none;
+  border-color: var(--glass-border-hi);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 0 0 3px rgb(161 224 231 / 0.14);
+}
+.auth-input:disabled {
+  opacity: 0.6;
+}
+.has-error .auth-input {
+  border-color: rgb(255 180 162 / 0.75);
+}
+.has-error .auth-input:focus {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 0 0 3px rgb(255 180 162 / 0.14);
+}
+.auth-input.is-code {
+  font-family: var(--digits);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.auth-input.is-code::placeholder {
+  letter-spacing: 0.04em;
+}
+/* What a browser fills in keeps the colours of the page instead of the browser's own. */
+.auth-input:-webkit-autofill,
+.auth-input:-webkit-autofill:hover,
+.auth-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #fff;
+  caret-color: #fff;
+  -webkit-box-shadow: inset 0 0 0 1000px #0a1226, inset 0 1px 0 rgb(255 255 255 / 0.1);
+  box-shadow: inset 0 0 0 1000px #0a1226, inset 0 1px 0 rgb(255 255 255 / 0.1);
+  transition: background-color 9999s ease-out;
+}
+
+.auth-secret {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+.auth-show {
+  min-width: 64px;
+}
+
+.auth-hint,
+.auth-error {
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.auth-hint {
+  color: var(--faint);
+  transition: color 0.2s ease;
+}
+.auth-hint.is-ok {
+  color: var(--ice);
+}
+.auth-error {
+  color: var(--warn);
+}
+
+.auth-submit {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 2px;
+  font-size: 15px;
+  white-space: normal;
+  text-align: center;
+}
+
+.auth-link {
+  justify-self: start;
+  font-size: 13.5px;
+  color: var(--ice);
+  text-decoration: underline;
+  text-decoration-color: rgb(161 224 231 / 0.4);
+  text-underline-offset: 4px;
+  transition: color 0.2s ease;
+}
+.auth-link:hover {
+  color: #fff;
+}
+.auth-back {
+  text-decoration: none;
+}
+
+.auth-banner {
+  margin-top: 0;
+}
+.auth-note {
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid rgb(161 224 231 / 0.36);
+  background: rgb(161 224 231 / 0.07);
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ice);
+}
+.auth-note.is-warn {
+  border-color: rgb(242 184 114 / 0.42);
+  background: rgb(242 184 114 / 0.07);
+  color: #f6cf9e;
+}
+
+.auth-guest {
+  display: grid;
+  gap: 8px;
+  padding-top: 18px;
+  border-top: 1px solid var(--hair);
+}
+.auth-guest .plus {
+  justify-self: start;
+  font-size: 12px;
+  white-space: normal;
+}
+.auth-guest p,
+.auth-privacy {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--faint);
+}
+.auth-privacy .auth-link {
+  font-size: inherit;
+}
+
+/* ---------- The recovery code ---------- */
+
+.code-box {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px dashed rgb(161 224 231 / 0.5);
+  background: rgb(161 224 231 / 0.06);
+}
+.code-value {
+  flex: 1 1 auto;
+  font-family: var(--digits);
+  font-size: clamp(15px, 4.2vw, 20px);
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0.1em;
+  color: var(--ice);
+  -webkit-user-select: all;
+  user-select: all;
+}
+/* It breaks between its groups, never inside one. */
+.code-value span {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.auth-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--soft);
+  cursor: pointer;
+}
+.auth-check input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--ice);
+  cursor: pointer;
+}
+
+/* ==================== THE ACCOUNT PAGE AND "WHAT IS STORED" ==================== */
+
+.acct-title {
+  overflow-wrap: anywhere;
+}
+.acct-sub {
+  overflow-wrap: anywhere;
+}
+
+/* Whether everything has reached the account: green when it has, amber when it cannot. */
+.acct-sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  margin-top: 18px;
+  padding: 8px 15px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg-pill);
+  box-shadow: var(--glass-inset);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--soft);
+}
+.acct-sync i {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ice);
+  box-shadow: 0 0 0 3px rgb(161 224 231 / 0.16);
+  animation: spark-pulse 1.4s ease-in-out infinite;
+}
+.acct-sync.is-saved i {
+  background: #7ff0c2;
+  box-shadow: 0 0 0 3px rgb(127 240 194 / 0.16), 0 0 10px rgb(127 240 194 / 0.6);
+  animation: none;
+}
+.acct-sync.is-offline i,
+.acct-sync.is-error i {
+  background: #f2b872;
+  box-shadow: 0 0 0 3px rgb(242 184 114 / 0.16);
+  animation: none;
+}
+
+.acct-grid,
+.priv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.priv-wide {
+  grid-column: 1 / -1;
+}
+/* The account's panes stand in two columns, each as tall as what is in it. */
+.acct-col {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  min-width: 0;
+}
+
+.acct-card {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 24px 26px;
+  border-radius: 18px;
+  border: 1px solid var(--glass-border);
+  background: linear-gradient(rgb(3 7 18 / 0.4), rgb(3 7 18 / 0.4)), var(--glass-bg);
+  box-shadow: var(--glass-inset), var(--glass-shadow);
+}
+.acct-card .label {
+  font-size: 12px;
+  color: var(--faint);
+}
+.acct-card section,
+.acct-card form {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.acct-card-title {
+  font-size: 21px;
+  line-height: 1.25;
+}
+.acct-card-body {
+  font-size: 14.5px;
+  line-height: 1.62;
+  color: var(--soft);
+}
+.acct-card-body.is-warn {
+  color: #f6cf9e;
+}
+.acct-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+.acct-actions .ghost-btn {
+  min-height: 38px;
+  padding: 9px 16px;
+  white-space: normal;
+  text-align: center;
+  flex-shrink: 1;
+}
+.acct-result {
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.acct-result:empty {
+  display: none;
+}
+.acct-ok {
+  color: #b8f7dc;
+}
+.acct-bad {
+  color: var(--warn);
+}
+.acct-danger {
+  margin-top: 6px;
+  padding-top: 20px;
+  border-top: 1px solid var(--hair);
+}
+.acct-privacy {
+  margin-top: 28px;
+  max-width: 70ch;
+}
+
+.priv-list {
+  display: grid;
+  gap: 12px;
+  font-size: 14.5px;
+  line-height: 1.62;
+  color: var(--soft);
+}
+.priv-list li {
+  position: relative;
+  padding-left: 20px;
+}
+.priv-list li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0.62em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ice);
+  opacity: 0.8;
+}
+
+/* ==================== NARROW WINDOWS ==================== */
+
+@media (max-width: 900px) {
+  .page-auth {
+    justify-content: flex-start;
+    padding-bottom: 170px;
+  }
+  .auth-shell {
+    grid-template-columns: minmax(0, 520px);
+    justify-content: center;
+    gap: 28px;
+  }
+  /* The form comes first on a small screen: the three reasons are in the sentence above it already. */
+  .auth-points {
+    display: none;
+  }
+  /* No room above the words for the large greeting: it would only show as scraps under the top bar. */
+  .auth-hello {
+    display: none;
+  }
+  .acct-grid,
+  .priv-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* One column: the panes in the order they matter, whichever column they stood in. */
+  .acct-col {
+    display: contents;
+  }
+  .acct-card.is-password {
+    order: 1;
+  }
+  .acct-card.is-code {
+    order: 2;
+  }
+  .acct-card.is-leave {
+    order: 3;
+  }
+}
+
+@media (max-width: 720px) {
+  .page-auth {
+    padding-bottom: 150px;
+  }
+  .auth-card {
+    padding: 20px 18px 20px;
+    border-radius: 20px;
+  }
+  .acct-card {
+    padding: 20px 18px;
+  }
+  .auth-intro .page-sub {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-sky,
+  .auth-sun,
+  .auth-intro,
+  .auth-card,
+  .acct-sync i {
+    animation: none;
+  }
+}
